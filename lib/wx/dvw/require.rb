@@ -8,6 +8,8 @@ require_relative './events/evt_list'
 require_relative './keyword_defs'
 require_relative './dataview_model'
 require_relative './dataview_renderer'
+require_relative './dataview_event'
+require_relative './dataview_ctrl'
 
 module Wx
   module DVW

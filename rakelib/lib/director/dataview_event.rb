@@ -20,6 +20,16 @@ module WXRuby3
         super
         spec.override_inheritance_chain('wxDataViewEvent',
                                         {'wxNotifyEvent' => 'wxEvents'}, {'wxCommandEvent' => 'wxEvent'}, 'wxEvent', 'wxObject')
+        # wxRuby3 will keep Ruby wrapper marked for GC as long as associated DataViewCtrl is alive
+        spec.disown 'wxDataObject* obj'
+        # for GetDataObject
+        spec.map 'wxDataObject*' => 'Wx::DataObject' do
+          add_header_code <<~__CODE
+            WXRUBY_EXPORT VALUE WxRuby_WrapDataObject(wxDataObject*);
+            __CODE
+          map_out code: '$result = WxRuby_WrapDataObject($1);'
+        end
+        # replace by custom implementation
         spec.ignore 'wxDataViewEvent::GetDataBuffer', ignore_doc: false
         spec.add_extend_code 'wxDataViewEvent', <<~__HEREDOC
           VALUE GetDataBuffer()
@@ -30,7 +40,7 @@ module WXRuby3
             else
               return Qnil;
           }          
-          __HEREDOC
+        __HEREDOC
         spec.map 'void*' => '::String', swig: false
         # only for wxWidgets internal use
         spec.ignore 'wxDataViewEvent::SetDataBuffer', 'wxDataViewEvent::SetDataSize'
