@@ -376,6 +376,28 @@ module WXRuby3
           __CODE
         end
 
+        # std::vector<wxString> return by value
+        map 'std::vector<wxString>' => 'Array<String>' do
+          map_out code: <<~__CODE
+              $result = rb_ary_new();
+              for (const wxString& str : $1)
+              {
+                rb_ary_push($result, WXSTR_TO_RSTR(str));
+              }
+          __CODE
+          map_directorout code: <<~__CODE
+            if (TYPE($input) == T_ARRAY)
+            {
+              for (int i = 0; i < RARRAY_LEN($input); i++)
+              {
+                VALUE str = rb_ary_entry($input, i);
+                wxString item(StringValuePtr(str), wxConvUTF8);
+                $result.push_back(item);
+              }
+            }
+          __CODE
+        end
+
         # Array<Integer> <> wxArrayInt/wxArrayInt& type mappings
 
         # return by value
