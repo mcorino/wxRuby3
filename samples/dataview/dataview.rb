@@ -230,7 +230,6 @@ module DataView
         else
           'new'
         end
-  
       else
         Wx.log_error( "MyMusicTreeModel#get_value: wrong column %d", col )
         nil
@@ -645,8 +644,8 @@ module DataView
       dc.draw_rounded_rectangle(rect, 5)
 
       render_text(@value,
-                 0, # no offset
-                  Wx::Rect.new(*dc.get_text_extent(@value)).centre_in(rect),
+                  0, # no offset
+                  Wx::Rect.new(dc.get_text_size(@value)).centre_in(rect),
                   dc,
                   state)
       true
@@ -692,13 +691,13 @@ module DataView
     def create_editor_ctrl(parent,
                            label_rect,
                            value)
-        text = Wx::TextCtrl.new(parent, Wx::ID_ANY, value.to_s,
-                                label_rect.position,
-                                label_rect.size,
-                                Wx::TE_PROCESS_ENTER)
-        text.set_insertion_point_end
+      text = Wx::TextCtrl.new(parent, Wx::ID_ANY, value.to_s,
+                              label_rect.position,
+                              label_rect.size,
+                              Wx::TE_PROCESS_ENTER)
+      text.set_insertion_point_end
 
-        text
+      text
     end
 
     def get_value_from_editor_ctrl(ctrl, value)
@@ -891,9 +890,9 @@ module DataView
       if Wx::DVW::HAS_GENERIC_DATAVIEWCTRL
         file_menu.append_check_item(ID::CUSTOM_HEADER_HEIGHT, "Custom header &height")
       end # HAS_GENERIC_DATAVIEWCTRL
-      file_menu.append_sub_menu(style_menu, "&Style")
-      file_menu.append_sub_menu(align_menu, "&Alignment")
-      file_menu.append_sub_menu(size_menu, "Si&ze")
+      @style_mi = file_menu.append_sub_menu(style_menu, "&Style")
+      @align_mi = file_menu.append_sub_menu(align_menu, "&Alignment")
+      @size_mi = file_menu.append_sub_menu(size_menu, "Si&ze")
       file_menu.append(ID::INC_INDENT, "&Increase indent\tCtrl-I")
       file_menu.append(ID::DEC_INDENT, "&Decrease indent\tShift-Ctrl-I")
       file_menu.append_separator
@@ -1190,7 +1189,7 @@ module DataView
 
         if Wx.has_feature?(:USE_DRAG_AND_DROP)
           @ctrl[Page_Music].enable_drag_source(Wx::DF_UNICODETEXT)
-          @ctrl[Page_Music].enable_drop_target(Wx::DF_UNICODETEXT)
+          @ctrl[Page_Music].enable_drop_targets([Wx::DF_UNICODETEXT, Wx::DF_TEXT])
         end # USE_DRAG_AND_DROP
 
         # column 0 of the view control:
@@ -1422,54 +1421,153 @@ module DataView
 
     # event handlers
     def on_style_change(event)
+      n_panel = @notebook.selection
 
+      # build the style
+      style = 0
+      style |= Wx::DVW::DV_MULTIPLE if menu_bar.find_item(ID::MULTIPLE).first.checked?
+      style |= Wx::DVW::DV_ROW_LINES if menu_bar.find_item(ID::ROW_LINES).first.checked?
+      style |= Wx::DVW::DV_HORIZ_RULES if menu_bar.find_item(ID::HORIZ_RULES).first.checked?
+      style |= Wx::DVW::DV_VERT_RULES if menu_bar.find_item(ID::VERT_RULES).first.checked?
+
+      sz = @ctrl[n_panel].get_containing_sizer
+
+      sz.detach(@ctrl[n_panel])
+      @ctrl[n_panel].destroy
+      @ctrl[n_panel] = nil
+
+      if n_panel == 0
+        @music_model = nil
+      elsif n_panel == 1
+        @list_model = nil
+      elsif n_panel == 4
+        @long_music_model = nil
+      end
+
+      flags = 0
+      flags |= Wx::ALIGN_CENTRE_HORIZONTAL if menu_bar.find_item(ID::ALIGN_CENTRE_H).first.checked?
+      flags |= Wx::ALIGN_RIGHT if menu_bar.find_item(ID::ALIGN_RIGHT).first.checked?
+      flags |= Wx::ALIGN_CENTRE_VERTICAL if menu_bar.find_item(ID::ALIGN_CENTRE_V).first.checked?
+      flags |= Wx::ALIGN_BOTTOM if menu_bar.find_item(ID::ALIGN_BOTTOM).first.checked?
+
+      flags |= MODEL_USE_TALL_ROWS if menu_bar.find_item(ID::TOGGLE_USE_TALL_ROWS).first.checked?
+      flags |= MODEL_KEEP_LOGO_SMALL if menu_bar.find_item(ID::TOGGLE_KEEP_LOGO_SMALL).first.checked?
+      flags |= MODEL_USE_MULTI_LINE_TEXT if menu_bar.find_item(ID::TOGGLE_USE_MULTI_LINE_TEXT).first.checked?
+
+      # rebuild the DVC for the selected panel:
+      build_data_view_ctrl(@notebook.get_page(n_panel), n_panel, style, flags)
+
+      sz.prepend(@ctrl[n_panel], Wx::SizerFlags.new(1).expand.border)
+      sz.layout
     end
 
-    def on_set_background_colour(event)
-
+    def on_set_background_colour(_event)
+      dvc = @ctrl[@notebook.selection]
+      col = Wx.get_colour_from_user(self, dvc.get_background_colour)
+      if col.ok?
+        dvc.set_background_colour(col)
+        refresh
+      end
     end
 
     def on_custom_header_attr(event)
-
+      attr = Wx::ItemAttr.new
+      if event.checked?
+        attr.set_text_colour(Wx::RED)
+        attr.set_font(Wx::FontInfo.new(20).bold)
+      end
+      #else: leave it as default to disable custom header attributes
+  
+      dvc = @ctrl[@notebook.selection]
+      Wx.log_message("Sorry, header attributes not supported on this platform") unless dvc.set_header_attr(attr)
     end
+      
     if Wx::DVW::HAS_GENERIC_DATAVIEWCTRL
 
       def on_custom_header_height(event)
-
+        dvc = @ctrl[@notebook.selection]
+        header = dvc.generic_get_header
+        unless header
+          Wx.log_message("No header")
+          return
+        end
+    
+        # Use a big height to show that this works.
+        size = event.checked? ? from_dip([0, 80]) : Wx::DEFAULT_SIZE
+        header.set_min_size(size)
+        header.refresh
+    
+        dvc.layout
       end
 
     end # HAS_GENERIC_DATAVIEWCTRL
 
-    def on_get_page_info(event)
+    def on_get_page_info(_event)
+      dvc = @ctrl[@notebook.selection]
 
+      top = dvc.top_item
+      top_desc = ''
+      if top && top!=0
+        value = dvc.model.value(top, 0)
+        top_desc = "Top item is \"#{value.to_s}\""
+      else
+        top_desc = "There is no top item";
+      end
+
+      Wx.log_message("%s and there are %d items per page",
+                   top_desc, dvc.count_per_page)
     end
 
-    def on_hit_test(event)
+    def on_hit_test(_event)
+      dvc = @ctrl[@notebook.selection]
 
+      item, column = dvc.hit_test(dvc.screen_to_client(Wx.get_mouse_position))
+
+      if item && item != 0
+        col_idx = column ? column.model_column : 0
+
+        value = dvc.model.value(item, col_idx)
+        Wx.log_message("Item under mouse is \"#{value.to_s}\"")
+      else
+        Wx.log_message("No item under mouse")
+      end
     end
 
     def on_disable(event)
-
+      @ctrl[@notebook.selection].enable(!event.checked?)
     end
 
-    def on_clear_my_music_tree_model(event)
-
+    def on_clear_my_music_tree_model(_event)
+      @music_model.clear
     end
 
-    def on_set_foreground_colour(event)
-
+    def on_set_foreground_colour(_event)
+      dvc = @ctrl[@notebook.selection]
+      col = Wx.get_colour_from_user(self, dvc.get_foreground_colour)
+      if col.ok?
+        dvc.set_foreground_colour(col)
+        refresh
+      end
     end
 
-    def on_inc_indent(event)
-
+    def on_inc_indent(_event)
+      dvc = @ctrl[@notebook.selection]
+      dvc.set_indent(dvc.indent + 5)
+      Wx.log_message("Indent is now %d", dvc.indent)
     end
 
-    def on_dec_indent(event)
-
+    def on_dec_indent(_event)
+      dvc = @ctrl[@notebook.selection]
+      dvc.set_indent([dvc.indent - 5, 0].max)
+      Wx.log_message("Indent is now %d", dvc.indent)
     end
 
-    def on_toggle_layout_direction(evt)
-
+    def on_toggle_layout_direction(_evt)
+      dir = get_layout_direction == Wx::Layout_LeftToRight ? Wx::Layout_RightToLeft : Wx::Layout_LeftToRight
+      set_layout_direction(dir)
+      status_bar.set_layout_direction(dir)
+      Page_Max.times { |i| @ctrl[i].set_layout_direction(dir) }
+      @log.set_layout_direction(dir)
     end
 
     def on_close(_)
@@ -1477,102 +1575,256 @@ module DataView
       destroy
     end
 
-    def on_quit(event)
-
+    def on_quit(_event)
+      close(true)
     end
 
-    def on_about(event)
+    def on_about(_event)
+      info = Wx::AboutDialogInfo.new
+      info.set_name("DataView sample")
+      info.set_description("This sample demonstrates Wx::DVW::DataViewCtrl")
+      info.set_copyright("(C) 2026 Martin Corino (original (C) 2007-2009 Robert Roebling)")
+      info.add_developer("Martin Corino")
+      info.add_developer("Robert Roebling")
+      info.add_developer("Francesco Montorsi")
 
+      Wx.about_box(info, self)
     end
 
     def on_clear_log(event)
-
+      @log.clear
     end
 
     def on_page_changed(event)
+      n_panel = @notebook.selection
+      @current_panel = n_panel
+  
+      @style_mi.set_item_label("Style of panel ##{n_panel+1}")
 
+      (ID::MULTIPLE..ID::VERT_RULES).each do |id|
+        case id
+        when ID::MULTIPLE
+          style = Wx::DVW::DV_MULTIPLE
+        when ID::ROW_LINES
+          style = Wx::DVW::DV_ROW_LINES
+        when ID::HORIZ_RULES
+          style = Wx::DVW::DV_HORIZ_RULES
+        when ID::VERT_RULES
+          style = Wx::DVW::DV_VERT_RULES
+        else
+          STDERR.puts 'ERROR'
+          exit(1)
+        end
+  
+        menu_bar.find_item(id).first.check(@ctrl[n_panel].has_flag(style))
+      end
+  
+      model_flags = @model_flags[n_panel]
+  
+      (ID::ALIGN_LEFT..ID::ALIGN_BOTTOM).each do |id|
+        align = Wx::ALIGN_NOT
+        check = false
+        case id
+        when ID::ALIGN_LEFT
+            check = !(model_flags & (Wx::ALIGN_CENTRE_HORIZONTAL | Wx::ALIGN_RIGHT))
+        when ID::ALIGN_CENTRE_H
+            align = Wx::ALIGN_CENTRE_HORIZONTAL
+        when ID::ALIGN_RIGHT
+            align = Wx::ALIGN_RIGHT
+        when ID::ALIGN_TOP
+            check = !(model_flags & (Wx::ALIGN_CENTRE_VERTICAL | Wx::ALIGN_BOTTOM))
+        when ID::ALIGN_CENTRE_V
+            align = Wx::ALIGN_CENTRE_VERTICAL
+        when ID::ALIGN_BOTTOM
+            align = Wx::ALIGN_BOTTOM
+        else
+          STDERR.puts 'ERROR'
+          exit(1)
+        end
+
+        check = (model_flags & align) != 0 if align != Wx::ALIGN_NOT
+
+        menu_bar.find_item(id).first.check(check)
+      end
+  
+      menu_bar.find_item(ID::TOGGLE_USE_TALL_ROWS).first.check(
+          has_model_flag(MODEL_USE_TALL_ROWS))
+      menu_bar.find_item(ID::TOGGLE_KEEP_LOGO_SMALL).first.check(
+          has_model_flag(MODEL_KEEP_LOGO_SMALL))
+      menu_bar.find_item(ID::TOGGLE_USE_MULTI_LINE_TEXT).first.check(
+          has_model_flag(MODEL_USE_MULTI_LINE_TEXT))
+  
+      menu_bar.find_item(ID::DISABLE).first.check(!@ctrl[n_panel].enabled?)
     end
 
-    def on_add_mozart(event)
-
+    def on_add_mozart(_event)
+      @music_model.add_to_classical( "Eine kleine Nachtmusik", "Wolfgang Mozart", 1787 )
     end
 
-    def on_delete_selected(event)
-
+    def on_delete_selected(_event)
+      delete_selected_items
     end
 
-    def on_delete_year(event)
-
+    def on_delete_year(_event)
+      @ctrl[Page_Music].delete_column(@ctrl[Page_Music].get_column(2))
+      find_window_by_id(ID::DELETE_YEAR).disable
     end
 
-    def on_select_ninth(event)
+    def on_select_ninth(_event)
+      unless @music_model.get_ninth_item.to_i > 0
+        Wx.log_error( "Cannot select the ninth symphony: it was removed!" )
+        return
+      end
 
+      @ctrl[Page_Music].select(@music_model.get_ninth_item)
     end
 
-    def on_collapse(event)
-
+    def on_collapse(_event)
+      item = @ctrl[Page_Music].selection
+      @ctrl[Page_Music].collapse(item) if item.to_i > 0
     end
 
-    def on_expand(event)
-
+    def on_expand(_event)
+      item = @ctrl[Page_Music].selection
+      @ctrl[Page_Music].expand(item) if item.to_i > 0
     end
 
-    def on_show_current(event)
+    def on_show_current(_event)
+      item = @ctrl[Page_Music].get_current_item
+      if item.to_i > 0
+        Wx.log_message("Current item: \"%s\" by %s",
+                       @music_model.title(item),
+                       @music_model.artist(item))
+      else
+        Wx.log_message("There is no current item.")
+      end
 
+      col = @ctrl[Page_Music].get_current_column
+      if col
+        Wx.log_message("Current column: %d",
+                       @ctrl[Page_Music].get_column_position(col))
+      else
+        Wx.log_message("There is no current column.")
+      end
     end
 
-    def on_set_ninth_current(event)
+    def on_set_ninth_current(_event)
+      item = @music_model.get_ninth_item
+      unless item.to_i > 0
+        Wx.log_error( "Cannot make the ninth symphony current: it was removed!" )
+        return
+      end
 
+      @ctrl[Page_Music].set_current_item(item)
     end
 
-    def on_change_ninth_title(event)
+    def on_change_ninth_title(_event)
+      item = @music_model.get_ninth_item
+      unless item.to_i > 0
+        Wx.log_error( "Cannot make the ninth symphony current: it was removed!" )
+        return
+      end
 
+      @music_model.set_value("Symphony No. 9", item, 0)
+      @music_model.item_changed(item)
     end
 
-    def on_ensure_ninth_and_second_column(event)
-
+    def on_ensure_ninth_and_second_column(_event)
+      item = @long_music_model.get_ninth_item
+      @ctrl[Page_VarHeight].select(item)
+      col = @ctrl[Page_VarHeight].get_column(1)
+      @ctrl[Page_VarHeight].ensure_visible(item, col)
     end
 
-    def on_prepend_list(event)
-
+    def on_prepend_list(_event)
+      @list_model.prepend("Test")
     end
 
-    def on_delete_list(event)
-
+    def on_delete_list(_event)
+      items = @ctrl[Page_List].selections
+      @list_model.delete_items(items) unless items.empty?
     end
 
     # Third (DataViewListCtrl) page.
     def on_list_value_changed(event)
-
+      # Ignore changes coming from our own set_toggle_value() calls below.
+      if @event_from_program
+        @event_from_program = false
+        return
+      end
+  
+      lc = @ctrl[Page_ListStore]
+  
+      column_toggle = 1
+  
+      # Handle selecting a radio button by unselecting all the other ones.
+      if event.column == column_toggle
+          row_changed = lc.item_to_row(event.item)
+          if lc.get_toggle_value(row_changed, column_toggle)
+            lc.get_item_count.times do |row|
+              if row != row_changed
+                @event_from_program = true
+                lc.set_toggle_value(false, row, column_toggle)
+              end
+            end
+          else # The item was cleared.
+              # Explicitly check it back, we want to always have exactly one
+              # checked radio item in this column.
+              @event_from_program = true
+              lc.set_toggle_value(true, row_changed, column_toggle)
+          end
+      end
     end
 
     # Fourth page.
-    def on_delete_tree_item(event)
+    def on_delete_tree_item(_event)
+      ctrl = @ctrl[Page_TreeStore]
+      selected = ctrl.selection
+      return unless selected.to_i > 0
 
+      ctrl.delete_item(selected)
     end
 
-    def on_delete_all_tree_items(event)
-
+    def on_delete_all_tree_items(_event)
+      ctrl = @ctrl[Page_TreeStore]
+      ctrl.delete_all_items
     end
 
-    def on_add_tree_item(event)
-
+    def on_add_tree_item(_event)
+      ctrl = @ctrl[Page_TreeStore]
+      selected = ctrl.selection
+      return unless selected.to_i > 0
+      if ctrl.is_container(selected)
+        new_item = ctrl.append_item(selected, "Item", 0)
+        ctrl.select(new_item)
+        ctrl.edit_item(new_item, ctrl.column(0))
+      end
     end
 
-    def on_add_tree_container_item(event)
-
+    def on_add_tree_container_item(_event)
+      ctrl = @ctrl[Page_TreeStore]
+      selected = ctrl.selection
+      return unless selected.to_i > 0
+      ctrl.append_container(selected, "Container", 0) if ctrl.is_container(selected)
     end
 
-    def on_tree_item_expand(event)
-
+    def on_tree_item_expand(_event)
+      ctrl = @ctrl[Page_TreeStore]
+      ctrl.expand(@cont)
     end
 
-    def on_tree_item_collapse(event)
-
+    def on_tree_item_collapse(_event)
+      ctrl = @ctrl[Page_TreeStore]
+      ctrl.collapse(@cont)
     end
 
-    def on_tree_item_is_expanded(event)
-
+    def on_tree_item_is_expanded(_event)
+      ctrl = @ctrl[Page_TreeStore]
+      if ctrl.is_expanded(@cont)
+        Wx.log_message("Container child is expanded")
+      else
+        Wx.log_message("Container child is not expanded")
+      end
     end
 
     def on_index_list_use_english(_)
@@ -1581,119 +1833,276 @@ module DataView
     def on_index_list_use_french(_)
       fill_index_list(Lang_French)
     end
-    def on_index_list_reset_model(event)
-
+    def on_index_list_reset_model(_event)
+      @ctrl[Page_IndexList].associate_model(nil)
+      @ctrl[Page_IndexList].associate_model(@index_list_model)
     end
     def on_index_list_selection_changed(event)
-
+      # We don't expect any events during the control destruction.
+      if @ctrl[Page_IndexList].is_being_deleted
+        STDERR.puts 'ERROR'
+        exit(1)
+      end
+  
+      item = event.item
+      if item.to_i == 0
+        weekday = "[none]"
+      else
+        val = @index_list_model.value(item, 0)
+        weekday = val.to_s
+      end
+  
+      Wx.log_message("Selected week day: %s", weekday)
     end
 
     def on_value_changed(event)
-
+      title = @music_model.get_title(event.item)
+      Wx.log_message( "Wx::DVW::EVT_DATAVIEW_ITEM_VALUE_CHANGED, Item Id: %s;  Column: %d",
+                      title, event.get_column)
     end
 
     def on_activated(event)
+      title = @music_model.get_title(event.item)
+      Wx.log_message( "Wx::DVW::EVT_DATAVIEW_ITEM_ACTIVATED, Item: %s; Column: %d",
+                      title, event.column)
 
+      Wx.log_message( "Item: %s is expanded", title ) if @ctrl[Page_Music].is_expanded(event.item)
     end
     def on_expanding(event)
-
+      title = @music_model.get_title(event.item)
+      Wx.log_message("Wx::DVW::EVT_DATAVIEW_ITEM_EXPANDING, Item: %s", title)
     end
     def on_expanded(event)
-
+      title = @music_model.get_title(event.item)
+      Wx.log_message("Wx::DVW::EVT_DATAVIEW_ITEM_EXPANDED, Item: %s", title)
     end
     def on_collapsing(event)
-
+      title = @music_model.get_title(event.item)
+      Wx.log_message("Wx::DVW::EVT_DATAVIEW_ITEM_COLLAPSING, Item: %s", title)
     end
     def on_collapsed(event)
-
+      title = @music_model.get_title(event.item)
+      Wx.log_message("Wx::DVW::EVT_DATAVIEW_ITEM_COLLAPSED, Item: %s", title)
     end
     def on_selection_changed(event)
+      title = @music_model.get_title(event.item)
+      title = "None" if title.empty?
 
+      Wx.log_message("Wx::DVW::EVT_DATAVIEW_SELECTION_CHANGED, First selected Item: %s", title)
     end
 
     def on_start_editing(event)
+      artist = @music_model.get_artist(event.item)
+      if artist == "Ludwig van Beethoven"
+          event.veto
 
+          Wx.log_message("Wx::DVW::EVT_DATAVIEW_ITEM_START_EDITING vetoed. Artist: %s", artist)
+      else
+        Wx.log_message("Wx::DVW::EVT_DATAVIEW_ITEM_START_EDITING not vetoed. Artist: %s", artist)
+      end
     end
     def on_editing_started(event)
-
+      # This event doesn't, currently, carry the value, so get it ourselves.
+      model = event.model
+      value = model.get_value(event.item, event.column)
+      Wx.log_message("Wx::DVW::EVT_DATAVIEW_ITEM_EDITING_STARTED, current value %s",
+                      value.to_s)
     end
     def on_editing_done(event)
-
+      Wx.log_message("Wx::DVW::EVT_DATAVIEW_ITEM_EDITING_DONE, new value %s",
+                     event.is_edit_cancelled ? "unavailable because editing was cancelled" : event.value.to_s)
     end
 
     def on_header_click(event)
+      # we need to skip the event to let the default behaviour of sorting by
+      # this column when it is clicked to take place
+      event.skip
 
+      pos = @ctrl[Page_Music].get_column_position(event.get_data_view_column)
+
+      Wx.log_message("Wx::DVW::EVT_DATAVIEW_COLUMN_HEADER_CLICK, Column position: %d", pos)
+      Wx.log_message("Column width: %d", event.get_data_view_column.width)
     end
     def on_attr_header_click(event)
+      # we need to skip the event to let the default behaviour of sorting by
+      # this column when it is clicked to take place
+      event.skip
 
+      pos = @ctrl[Page_List].get_column_position(event.get_data_view_column)
+
+      Wx.log_message("Wx::DVW::EVT_DATAVIEW_COLUMN_HEADER_CLICK, Column position: %d", pos)
+      Wx.log_message("Column title: %s  Column width: %d", event.data_view_column.title, event.data_view_column.width)
     end
     def on_header_right_click(event)
+      pos = @ctrl[Page_Music].column_position(event.data_view_column)
 
+      Wx.log_message("Wx::DVW::EVT_DATAVIEW_COLUMN_HEADER_RIGHT_CLICK, Column position: %d", pos)
     end
     def on_header_click_list(event)
-
+      # Use control+click to toggle sorting by this column.
+      if Wx.get_key_state(Wx::K_CONTROL)
+        @ctrl[Page_List].toggle_sort_by_column(event.column)
+      else
+        event.skip
+      end
     end
     def on_sorted(event)
+      pos = @ctrl[Page_Music].column_position(event.data_view_column)
 
+      Wx.log_message("wxEVT_DATAVIEW_COLUMN_SORTED, Column position: %d", pos)
     end
     def on_sorted_list(event)
+      columns = @ctrl[Page_List].sorting_columns
+      Wx.log_message("wxEVT_DATAVIEW_COLUMN_SORTED using the following columns")
 
+      columns.each do |col|
+        Wx.log_message("\t%d. %s %s",
+                       col.get_model_column,
+                       col.title,
+                       col.is_sort_order_ascending ? "ascending" : "descending")
+      end
     end
     def on_column_reordered(event)
+      col = event.get_data_view_column
+      unless col
+        Wx.log_error("Unknown column reordered?")
+        return
+      end
 
+      Wx.log_message("Wx::DVW::EVT_DATAVIEW_COLUMN_REORDERED: \"%s\" is now at position %d",
+                   col.title, event.column)
     end
 
     def on_context_menu(event)
-
+      title = @music_model.title(event.item)
+      Wx.log_message("Wx::DVW::EVT_DATAVIEW_ITEM_CONTEXT_MENU, Item: %s", title)
+  
+      menu = Wx::Menu.new
+      menu.append(1, "menuitem 1")
+      menu.append(2, "menuitem 2")
+      menu.append(3, "menuitem 3")
+  
+      @ctrl[Page_Music].popup_menu(menu)
     end
 
-    def on_goto(event)
-
+    def on_goto(_event)
+      item = @list_model.item(50)
+      @ctrl[Page_List].ensure_visible(item, @col)
     end
-    def on_add_many(event)
-
+    def on_add_many(_event)
+      @list_model.add_many
     end
-    def on_hide_attributes(event)
-
+    def on_hide_attributes(_event)
+      @attributes.set_hidden(true)
     end
-    def on_show_attributes(event)
-
+    def on_show_attributes(_event)
+      @attributes.set_hidden(false)
     end
 
     def on_multiple_sort(event)
-
+      unless @ctrl[Page_List].allow_multi_column_sort(event.checked?)
+        Wx.log_message("Sorting by multiple columns not supported")
+      end
     end
     def on_sort_by_first_column(event)
-
+      col = @ctrl[Page_List].column(0)
+      if event.checked?
+        col.set_sort_order(true) # ascending
+      else
+        col.unset_as_sort_key
+      end
     end
 
     if Wx.has_feature?(:USE_DRAG_AND_DROP)
 
     def on_begin_drag(event)
+      item = event.item
 
+      # only allow drags for item, not containers
+      if @music_model.container?(item)
+        Wx.log_message("Forbidding starting dragging")
+        event.veto
+        return
+      end
+
+      obj = Wx::TextDataObject.new
+      obj.set_text(@music_model.get_title(item))
+      event.set_data_object(obj)
+      event.set_drag_flags(Wx::Drag_AllowMove) # allows both copy and move
+
+      Wx.log_message("Starting dragging \"%s\"", @music_model.get_title(item))
     end
     def on_drop_possible(event)
-
+      if event.get_data_format != Wx::DF_UNICODETEXT
+        event.veto
+      else
+        event.set_drop_effect(Wx::DragMove) # check 'move' drop effect
+      end
     end
     def on_drop(event)
+      item = event.item
+  
+      if event.get_data_format != Wx::DF_UNICODETEXT
+        event.veto
+        return
+      end
+  
+      # # Note that instead of recreating a new data object here we could also
+      # # retrieve the data object from the event, using its get_data_object()
+      # # method. This would be more efficient as it would avoid copying the text
+      # # one more time, but would require a cast in the code and we don't really
+      # # care about efficiency here.
+      # obj = Wx::TextDataObject.new
+      # obj.set_data(Wx::DF_UNICODETEXT, event.get_data_buffer)
+      obj = event.get_data_object
 
+      if item.to_i > 0
+        if @music_model.container?(item)
+          Wx.log_message("Text '%s' dropped in container '%s' (proposed index = %i)",
+                       obj.text, @music_model.get_title(item), event.get_proposed_drop_index)
+        else
+          Wx.log_message("Text '%s' dropped on item '%s'", obj.text, @music_model.get_title(item))
+        end
+      else
+          Wx.log_message("Text '%s' dropped on background (proposed index = %i)", obj.text, event.get_proposed_drop_index)
+      end
     end
 
     end # USE_DRAG_AND_DROP
 
     def on_data_view_char(event)
-
+      if event.get_unicode_char != Wx::K_NONE
+        key = "\"#{event.get_unicode_char}\""
+      elsif event.get_key_code != Wx::K_NONE
+        key = "Wx::KeyCode(#{event.get_key_code})"
+      else
+        key = "unknown key"
+      end
+    
+      Wx.log_message("Wx::EVT_CHAR for %s", key)
+    
+      if event.get_key_code == Wx::K_DELETE
+        delete_selected_items
+      else
+        event.skip
+      end
     end
 
     # helper used by both OnDeleteSelected() and OnDataViewChar()
     def delete_selected_items
-
+      items = @ctrl[Page_Music].get_selections
+      items.each { |itm| @music_model.delete(itm) if itm.to_i > 0 }
     end
 
     # helper for the index list model fills the model with the weekday names
     # in the specified language
     def fill_index_list(lang)
+      weekdays = [
+          [ "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" ],
+          [ "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim" ],
+      ]
 
+      @index_list_model.fill(weekdays[lang])
     end
 
     # Helper for checking ModelFlags of current panel (either currently
