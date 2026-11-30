@@ -700,7 +700,7 @@ module DataView
       text
     end
 
-    def get_value_from_editor_ctrl(ctrl, value)
+    def get_value_from_editor_ctrl(_ctrl, _value)
       return nil unless Wx::TextCtrl === text
 
       text.value
@@ -1420,7 +1420,7 @@ module DataView
     Lang_French = 1
 
     # event handlers
-    def on_style_change(event)
+    def on_style_change(_event)
       n_panel = @notebook.selection
 
       # build the style
@@ -1506,7 +1506,6 @@ module DataView
       dvc = @ctrl[@notebook.selection]
 
       top = dvc.top_item
-      top_desc = ''
       if top && top!=0
         value = dvc.model.value(top, 0)
         top_desc = "Top item is \"#{value.to_s}\""
@@ -1591,11 +1590,11 @@ module DataView
       Wx.about_box(info, self)
     end
 
-    def on_clear_log(event)
+    def on_clear_log(_event)
       @log.clear
     end
 
-    def on_page_changed(event)
+    def on_page_changed(_event)
       n_panel = @notebook.selection
       @current_panel = n_panel
   
@@ -1951,7 +1950,7 @@ module DataView
 
       Wx.log_message("wxEVT_DATAVIEW_COLUMN_SORTED, Column position: %d", pos)
     end
-    def on_sorted_list(event)
+    def on_sorted_list(_event)
       columns = @ctrl[Page_List].sorting_columns
       Wx.log_message("wxEVT_DATAVIEW_COLUMN_SORTED using the following columns")
 
@@ -2098,8 +2097,8 @@ module DataView
     # in the specified language
     def fill_index_list(lang)
       weekdays = [
-          [ "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" ],
-          [ "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim" ],
+        %w[Mon Tue Wed Thu Fri Sat Sun],
+        %w[Lun Mar Mer Jeu Ven Sam Dim],
       ]
 
       @index_list_model.fill(weekdays[lang])
@@ -2112,7 +2111,7 @@ module DataView
     end
 
     # HasValue page.
-    def on_has_value_value_changed(event)
+    def on_has_value_value_changed(_event)
 
     end
 
