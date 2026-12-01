@@ -2032,7 +2032,9 @@ module DataView
       Wx.log_message("Starting dragging \"%s\"", @music_model.get_title(item))
     end
     def on_drop_possible(event)
-      if event.get_data_format != Wx::DF_TEXT && event.get_data_format != Wx::DF_FILENAME
+      # up to WxW 3.3.4 DataViewCtrl on GTK did not support multiple drop targets (ony first target format in list used)
+      if event.get_data_format != Wx::DF_TEXT &&
+          Wx.after_wxwidgets?('3.3.4') && Wx::PLATFORM == 'WXGTK' && event.get_data_format != Wx::DF_FILENAME
         event.veto
       else
         event.set_drop_effect(Wx::DragMove) # check 'move' drop effect
@@ -2045,15 +2047,16 @@ module DataView
         event.veto
         return
       end
-  
-      # # Note that instead of recreating a new data object here we could also
-      # # retrieve the data object from the event, using its get_data_object()
-      # # method. This would be more efficient as it would avoid copying the text
-      # # one more time, but would require a cast in the code and we don't really
-      # # care about efficiency here.
-      # obj = Wx::TextDataObject.new
-      # obj.set_data(Wx::DF_UNICODETEXT, event.get_data_buffer)
-      obj = event.get_data_object
+
+      # up to WxW 3.3.4 DataViewCtrl on GTK did not support multiple drop targets (ony first target format in list used)
+      # and also did not provide a DataObject with the drop event so we have to create it ourselves from the event
+      # data buffer
+      if event.get_data_format == Wx::DF_TEXT && Wx::PLATFORM == 'WXGTK' && Wx.up_to_wxwidgets?('3.3.4')
+        obj = Wx::TextDataObject.new
+        obj.set_data(Wx::DF_UNICODETEXT, event.get_data_buffer)
+      else
+        obj = event.get_data_object
+      end
 
       if event.get_data_format == Wx::DF_FILENAME
         data_fmt = 'Files'
