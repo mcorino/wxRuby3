@@ -22,6 +22,9 @@ module WXRuby3
         spec.add_swig_code 'GC_MANAGE_AS_OBJECT(wxDataObjectSimpleBase);'
         spec.initialize_at_end = true
 
+        if Config.instance.wx_version_check('3.3.4') >= 0
+          spec.swig_import 'ext/wxruby3/swig/classes/include/wxObject.h'
+        end
         spec.swig_import 'ext/wxruby3/swig/classes/include/wxDataObject.h'
 
         spec.add_header_code <<~__HEREDOC
