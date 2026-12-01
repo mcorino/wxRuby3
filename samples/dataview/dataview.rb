@@ -1188,8 +1188,8 @@ module DataView
         @ctrl[Page_Music].associate_model(@music_model)
 
         if Wx.has_feature?(:USE_DRAG_AND_DROP)
-          @ctrl[Page_Music].enable_drag_source(Wx::DF_UNICODETEXT)
-          @ctrl[Page_Music].enable_drop_targets([Wx::DF_UNICODETEXT, Wx::DF_TEXT])
+          @ctrl[Page_Music].enable_drag_source(Wx::DF_TEXT)
+          @ctrl[Page_Music].enable_drop_targets([Wx::DF_TEXT, Wx::DF_FILENAME])
         end # USE_DRAG_AND_DROP
 
         # column 0 of the view control:
@@ -2032,7 +2032,7 @@ module DataView
       Wx.log_message("Starting dragging \"%s\"", @music_model.get_title(item))
     end
     def on_drop_possible(event)
-      if event.get_data_format != Wx::DF_UNICODETEXT
+      if event.get_data_format != Wx::DF_TEXT && event.get_data_format != Wx::DF_FILENAME
         event.veto
       else
         event.set_drop_effect(Wx::DragMove) # check 'move' drop effect
@@ -2041,7 +2041,7 @@ module DataView
     def on_drop(event)
       item = event.item
   
-      if event.get_data_format != Wx::DF_UNICODETEXT
+      if event.get_data_format != Wx::DF_TEXT && event.get_data_format != Wx::DF_FILENAME
         event.veto
         return
       end
@@ -2055,15 +2055,23 @@ module DataView
       # obj.set_data(Wx::DF_UNICODETEXT, event.get_data_buffer)
       obj = event.get_data_object
 
+      if event.get_data_format == Wx::DF_FILENAME
+        data_fmt = 'Files'
+        data_text = obj.get_filenames.join(', ')
+      else
+        data_fmt = 'Text'
+        data_text = obj.get_text
+      end
+
       if item.to_i > 0
         if @music_model.container?(item)
-          Wx.log_message("Text '%s' dropped in container '%s' (proposed index = %i)",
-                       obj.text, @music_model.get_title(item), event.get_proposed_drop_index)
+          Wx.log_message("#{data_fmt} '%s' dropped in container '%s' (proposed index = %i)",
+                         data_text, @music_model.get_title(item), event.get_proposed_drop_index)
         else
-          Wx.log_message("Text '%s' dropped on item '%s'", obj.text, @music_model.get_title(item))
+          Wx.log_message("#{data_fmt} '%s' dropped on item '%s'", data_text, @music_model.get_title(item))
         end
       else
-          Wx.log_message("Text '%s' dropped on background (proposed index = %i)", obj.text, event.get_proposed_drop_index)
+          Wx.log_message("#{data_fmt} '%s' dropped on background (proposed index = %i)", data_text, event.get_proposed_drop_index)
       end
     end
 

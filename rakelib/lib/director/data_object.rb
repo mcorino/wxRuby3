@@ -25,7 +25,7 @@ module WXRuby3
         %w[wxDataObjectSimple wxDataObjectComposite wxBitmapDataObject wxFileDataObject wxTextDataObject wxCustomDataObject wxImageDataObject wxURLDataObject].each do |kls|
           spec.no_proxy kls
         end
-        if Config.instance.wx_version_check('3.3.5') >= 0 && Config.instance.features_set?('HAS_VIRTUAL_FILE_DATA_OBJECT')
+        if Config.instance.wx_version_check('3.3.4') < 0 && Config.instance.features_set?('HAS_VIRTUAL_FILE_DATA_OBJECT')
           spec.items << 'wxVirtualFileDataObject'
           spec.no_proxy 'wxVirtualFileDataObject'
         end
@@ -57,7 +57,7 @@ module WXRuby3
           # class. This overrides this.
           spec.make_concrete kls
         end
-        if Config.instance.wx_version_check('3.3.5') >= 0 && Config.instance.features_set?('HAS_VIRTUAL_FILE_DATA_OBJECT')
+        if Config.instance.wx_version_check('3.3.4') < 0 && Config.instance.features_set?('HAS_VIRTUAL_FILE_DATA_OBJECT')
           spec.make_concrete 'wxVirtualFileDataObject'
           # for OpenStream
           spec.map 'std::unique_ptr< wxInputStream >' => 'Wx::InputStream' do
