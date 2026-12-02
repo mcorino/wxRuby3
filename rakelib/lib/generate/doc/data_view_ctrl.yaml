@@ -1,0 +1,18 @@
+---
+:wxDataViewListCtrl:
+  :detail:
+    :pre:
+      :programlisting:
+        - :pattern: !ruby/regexp /.*/
+          :replace: |
+            
+            ```ruby
+              listctrl = Wx::DVW::DataViewListCtrl.new(parent, Wx::ID_ANY)
+
+              listctrl.append_toggle_column("Toggle")
+              listctrl.append_text_column("Text")
+
+              listctrl.append_item([true, 'row 1'])
+
+              listctrl.append_item([false, 'row 2'])
+            ```
