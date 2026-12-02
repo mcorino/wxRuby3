@@ -31,9 +31,8 @@ module DataView
     # the GTK version of wxDVC (in particular wxDataViewCtrlInternal::ItemAdded)
     # needs to know in advance if a node is or _will be_ a container.
     # Thus implementing:
-    #   bool IsContainer() const
-    #    { return !m_children.empty(); }
-    # doesn't work with wxGTK when MyMusicTreeModel::AddToClassical is called
+    #   def is_container; !@children.empty?; end
+    # doesn't work with wxGTK when MyMusicTreeModel::add_to_classical is called
     # AND the classical node was removed (a new node temporary without children
     # would be added to the control)
 
