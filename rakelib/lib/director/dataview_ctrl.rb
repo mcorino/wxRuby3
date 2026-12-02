@@ -15,6 +15,7 @@ module WXRuby3
     class DataViewCtrl < Window
 
       include Typemap::DataViewItem
+      include Typemap::VariantOut
 
       def setup
         super
@@ -62,6 +63,8 @@ module WXRuby3
         # make arg names more specific for disowning rule
         spec.rename_method_arg %w[wxDataViewCtrl::AppendColumn wxDataViewCtrl::PrependColumn wxDataViewCtrl::InsertColumn] => { 'col' => 'new_col' }
         spec.rename_method_arg %w[wxDataViewListCtrl::AppendColumn wxDataViewListCtrl::PrependColumn wxDataViewListCtrl::InsertColumn] => { 'column' => 'new_col' }
+        # make arg name match type map
+        spec.rename_method_arg %w[wxDataViewListCtrl::GetValue] => { 'value' => 'value_out' }
         spec.disown 'wxDataViewColumn *new_col'
         # make arg name more specific for type map
         spec.rename_method_arg 'wxDataViewCtrl::GetSelections' => { 'sel' => 'sel_out' }
