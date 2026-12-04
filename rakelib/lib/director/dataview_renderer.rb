@@ -35,6 +35,12 @@ module WXRuby3
           spec.extend_interface 'wxDataViewRenderer',
                                 'virtual bool MacRender() = 0'
         end
+        if Config.instance.features_set?('WXMSW')
+          # add platform specific pure virtual methods missing from docs
+          spec.extend_interface 'wxDataViewRenderer',
+                                'virtual bool Render(wxRect cell, wxDC *dc, int state) = 0',
+                                'virtual wxSize GetSize () const = 0'
+        end
         spec.ignore_unless 'USE_ACCESSIBILITY', 'wxDataViewRenderer::GetAccessibleDescription'
         spec.regard 'wxDataViewRenderer::GetView'
         spec.suppress_warning(473, 'wxDataViewRenderer::CreateEditorCtrl')
@@ -61,6 +67,12 @@ module WXRuby3
             # add platform specific pure virtual method overrides missing from docs
             spec.extend_interface kls,
                                   'bool MacRender() override'
+          end
+          if Config.instance.features_set?('WXMSW') && kls != 'wxDataViewCustomRenderer'
+            # add platform specific pure virtual methods missing from docs
+            spec.extend_interface kls,
+                                  'bool Render(wxRect cell, wxDC *dc, int state) override',
+                                  'wxSize GetSize () const override'
           end
           # all derivatives also need proxy access to GetView
           spec.extend_interface kls,
