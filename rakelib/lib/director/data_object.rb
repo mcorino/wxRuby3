@@ -25,7 +25,7 @@ module WXRuby3
         %w[wxDataObjectSimple wxDataObjectComposite wxBitmapDataObject wxFileDataObject wxTextDataObject wxCustomDataObject wxImageDataObject wxURLDataObject].each do |kls|
           spec.no_proxy kls
         end
-        if Config.instance.wx_version_check('3.3.4') > 0 && Config.instance.features_set?('HAS_VIRTUAL_FILE_DATA_OBJECT')
+        if Config.instance.wx_version_check('3.3.4') > 0 && Config.instance.features_set?('WXMSW')
           spec.items << 'wxVirtualFileDataObject'
           spec.no_proxy 'wxVirtualFileDataObject'
         end
@@ -57,7 +57,8 @@ module WXRuby3
           # class. This overrides this.
           spec.make_concrete kls
         end
-        if Config.instance.wx_version_check('3.3.4') > 0 && Config.instance.features_set?('HAS_VIRTUAL_FILE_DATA_OBJECT')
+        wrap_virtfileobject_in_ruby = ''
+        if Config.instance.wx_version_check('3.3.4') > 0 && Config.instance.features_set?('WXMSW')
           spec.make_concrete 'wxVirtualFileDataObject'
           # for OpenStream
           spec.map 'std::unique_ptr< wxInputStream >' => 'Wx::InputStream' do
@@ -65,6 +66,13 @@ module WXRuby3
               $result = SWIG_NewPointerObj(SWIG_as_voidptr($1.release()), SWIGTYPE_p_wxInputStream, SWIG_POINTER_OWN);              
               __CODE
           end
+          # data object wrapper snippet (do it like this to prevent visibility of swig type in code if not available)
+          wrap_virtfileobject_in_ruby = <<~__HEREDOC
+            if ((do_ptr = dynamic_cast<wxVirtualFileDataObject*> (d_obj)))
+            {
+              return SWIG_NewPointerObj(do_ptr, SWIGTYPE_p_wxVirtualFileDataObject, 0);
+            }
+            __HEREDOC
         end
 
         # Once a DataObject has been added, it belongs to the wxDataObjectComposite object,
@@ -147,12 +155,7 @@ module WXRuby3
             {
               return SWIG_NewPointerObj(do_ptr, SWIGTYPE_p_wxTextDataObject, 0);
             }
-          #if (wxVERSION_NUMBER > 3304) && wxHAS_VIRTUAL_FILE_DATA_OBJECT
-            if ((do_ptr = dynamic_cast<wxVirtualFileDataObject*> (d_obj)))
-            {
-              return SWIG_NewPointerObj(do_ptr, SWIGTYPE_p_wxVirtualFileDataObject, 0);
-            }
-          #endif
+          #{wrap_virtfileobject_in_ruby}
           #if wxUSE_HTML && (wxVERSION_NUMBER >= 3300)
             if ((do_ptr = dynamic_cast<wxHTMLDataObject*> (d_obj)))
             {
