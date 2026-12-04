@@ -274,11 +274,11 @@ jobs:
           gem install $(echo pkg/*.gem)
         else
           if [ "${{ matrix.wxw_type }}" == "system" ]; then
-            gem install $(echo pkg/*.gem) && wxruby setup
+            gem install $(echo pkg/*.gem) && wxruby setup --autoinstall
           elif [ "${{ matrix.wxw_type }}" == "embed" ]; then
             gem install $(echo pkg/*.gem) && wxruby setup --autoinstall
           else
-            gem install $(echo pkg/*.gem) && wxruby setup --wxwin=$WXWIN_INSTALL
+            gem install $(echo pkg/*.gem) && wxruby setup --wxwin=$WXWIN_INSTALL --autoinstall
           fi
         fi
 
