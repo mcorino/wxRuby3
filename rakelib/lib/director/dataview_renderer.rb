@@ -30,6 +30,11 @@ module WXRuby3
         spec.gc_as_object 'wxDataViewValueAdjuster'
         spec.gc_as_untracked 'wxDataViewIconText', 'wxDataViewCheckIconText'
         spec.disown 'wxDataViewValueAdjuster *transformer'
+        if Config.instance.features_set?('WXOSX')
+          # add platform specific pure virtual method missing from docs
+          spec.extend_interface 'wxDataViewRenderer',
+                                'virtual bool MacRender() = 0'
+        end
         spec.ignore_unless 'USE_ACCESSIBILITY', 'wxDataViewRenderer::GetAccessibleDescription'
         spec.regard 'wxDataViewRenderer::GetView'
         spec.suppress_warning(473, 'wxDataViewRenderer::CreateEditorCtrl')
@@ -51,6 +56,11 @@ module WXRuby3
                                 'bool SetValue(const wxVariant &value) override'
           if Config.instance.features_set?('USE_ACCESSIBILITY')
             spec.extend_interface kls, 'wxString GetAccessibleDescription() const override'
+          end
+          if Config.instance.features_set?('WXOSX')
+            # add platform specific pure virtual method overrides missing from docs
+            spec.extend_interface kls,
+                                  'bool MacRender() override'
           end
           # all derivatives also need proxy access to GetView
           spec.extend_interface kls,
