@@ -50,7 +50,15 @@ module WXRuby3
                               'void SetMinWidth(int minWidth) override',
                               'void SetAlignment(wxAlignment align) override',
                               'void SetFlags(int flags) override',
-                              'void SetSortOrder(bool ascending) override'
+                              'void SetSortOrder(bool ascending) override',
+                              'wxString GetTitle() const override',
+                              'wxBitmap GetBitmap() const override',
+                              'int GetWidth() const override',
+                              'int GetMinWidth() const override',
+                              'wxAlignment GetAlignment() const override',
+                              'int GetFlags() const override',
+                              'bool IsSortKey() const override',
+                              'bool IsSortOrderAscending() const override'
         spec.do_not_generate :typedefs, :variables, :defines, :functions, :enums
       end
 
