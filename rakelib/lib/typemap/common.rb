@@ -376,6 +376,28 @@ module WXRuby3
           __CODE
         end
 
+        # std::vector<wxString> return by value
+        map 'std::vector<wxString>' => 'Array<String>' do
+          map_out code: <<~__CODE
+              $result = rb_ary_new();
+              for (const wxString& str : $1)
+              {
+                rb_ary_push($result, WXSTR_TO_RSTR(str));
+              }
+          __CODE
+          map_directorout code: <<~__CODE
+            if (TYPE($input) == T_ARRAY)
+            {
+              for (int i = 0; i < RARRAY_LEN($input); i++)
+              {
+                VALUE str = rb_ary_entry($input, i);
+                wxString item(StringValuePtr(str), wxConvUTF8);
+                $result.push_back(item);
+              }
+            }
+          __CODE
+        end
+
         # Array<Integer> <> wxArrayInt/wxArrayInt& type mappings
 
         # return by value
@@ -712,15 +734,17 @@ module WXRuby3
         end
 
         # add type mapping for wxVariant input args
-        intypes = 'nil,String,Integer,Float,Time,Wx::Font,Wx::Colour,Wx::Variant,Array<WxVariant>,Array<String>,Object'
+        intypes = 'nil,String,Integer,Float,Time,Wx::Font,Wx::Colour,Wx::Variant,Array<Wx::Variant>,Array<String>,Wx::Object,Object'
         if Config.instance.features_set?('USE_PROPGRID')
           intypes << 'Wx::PG::ColourPropertyValue'
         end
         map 'const wxVariant&' => intypes do
           map_in temp: 'wxVariant tmp', code: 'tmp = wxRuby_ConvertRbValue2Variant($input); $1 = &tmp;'
+          map_directorin code: '$input = SWIG_NewPointerObj(new wxVariant($1), SWIGTYPE_p_wxVariant,  SWIG_POINTER_OWN);'
         end
         map 'wxVariant' => intypes do
           map_in code: '$1 = wxRuby_ConvertRbValue2Variant($input);'
+          map_directorin code: '$input = SWIG_NewPointerObj(new wxVariant($1), SWIGTYPE_p_wxVariant,  SWIG_POINTER_OWN);'
         end
 
         # add type mapping for wxFileName input args

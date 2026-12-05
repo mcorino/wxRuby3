@@ -134,7 +134,7 @@ jobs:
       id: 'macports'
 
     - name: Install SWIG
-      if: matrix.wxr_type == 'develop'
+      if: matrix.wxr_type == 'develop' || (matrix.wxr_type == 'gem' && matrix.wxw_type != 'embed')
       run: |
         if [ "${{ matrix.arch }}" == "x86_64" ]; then
           sudo port install swig

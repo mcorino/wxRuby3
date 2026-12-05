@@ -1,0 +1,93 @@
+---
+:wxDataViewRenderer.DisableEllipsize:
+  :detail:
+    :pre:
+      :programlisting:
+        - :pattern: !ruby/regexp /.*/
+          :replace: |
+            
+            ```ruby
+              enable_ellipsize(Wx::EllipsizeMode::ELLIPSIZE_NONE)
+            ```
+:wxDataViewValueAdjuster:
+  :detail:
+    :pre:
+      :programlisting:
+        - :pattern: !ruby/regexp /.*/
+          :replace: |
+            
+            ```ruby
+              # Markup renderer that removes bgcolor attributes when in selection
+              class DataViewMarkupRenderer > Wx::DVW::DataViewTextRenderer
+            
+                class Adjuster < Wx::DVW::DataViewValueAdjuster
+                  def make_highlighted(value)
+                    s = value.get_string
+                    s.sub!(/\sbgcolor=\".*\"/, '') ? s : value
+                  end
+                end
+
+                def initialize
+                  super
+                  enable_markup
+                  set_value_adjuster(Adjuster.new)
+                end
+              end
+            ```
+:wxDataViewTextRenderer.EnableMarkup:
+  :detail:
+    :pre:
+      :programlisting:
+        - :pattern: !ruby/regexp /wxDataViewTextRenderer/
+          :replace: |
+            
+            ```ruby
+              renderer = Wx::DVW::DataViewTextRenderer.new
+              renderer.enable_markup
+              data_view_ctrl.append_column(Wx::DVW::DataViewColumn.new("title", renderer, 0))
+            ```
+        - :pattern: !ruby/regexp /MyModel/
+          :replace: |
+            
+            ```ruby
+              class MyModel < Wx::DVW::DataViewModel
+            
+                # ...
+            
+                def get_value(variant,
+                              item,
+                              col)
+                  if col == 0 && item == something
+                      variant = "<span color=\"\#87ceeb\">light</span> and " \
+                                "<span color=\"\#000080\">dark</span> blue"
+                  end
+                  #...
+                end
+            
+                # ...
+              end           
+            ```
+:wxDataViewCustomRenderer.CreateEditorCtrl:
+  :detail:
+    :pre:
+      :programlisting:
+        - :pattern: !ruby/regexp /.*/
+          :replace: |
+            
+            ```ruby
+              def create_editor_ctrl(parent, label_rect, value)
+                Wx::SpinCtrl.new(parent, Wx::ID_ANY, '', label_rect.top_left, label_rect.size, 0, 0, 100, value.to_l)
+              end
+            ```
+:wxDataViewCustomRenderer.GetValueFromEditorCtrl:
+  :detail:
+    :pre:
+      :programlisting:
+        - :pattern: !ruby/regexp /.*/
+          :replace: |
+            
+            ```ruby
+              def get_value_from_editor_ctrl(editor)
+                editor.get_value
+              end
+            ```

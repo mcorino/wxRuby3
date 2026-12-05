@@ -1,0 +1,40 @@
+---
+:wxDataViewModel:
+  :detail:
+    :pre:
+      :para:
+        - :pattern: !ruby/regexp /To\s+a\s+certain\s+extent,.*what\s+impact\s+this\s+will\s+have\s+on\s+performance\./
+          :subst: ''
+        - :pattern: !ruby/regexp /is\s+reference\s+counted,\s+derives\s+from/
+          :replace: ''
+        - :pattern: !ruby/regexp /avoid\s+memory\s+leaks/
+          :replace: ''
+      :programlisting:
+        - :pattern: !ruby/regexp /.*/
+          :replace: ''
+:wxDataViewModel.Compare:
+  :detail:
+    :pre:
+      :programlisting:
+        - :pattern: !ruby/regexp /.*/
+          :replace: |
+            
+            ```ruby
+              # Note that we need to distinguish between items with the same
+              # value.
+              #   
+              return (ascending == (item1 > item2)) ? : 1 : -1;
+            ```
+
+:wxDataViewModel.GetChildren:
+  :detail:
+    :pre:
+      :para:
+        - :pattern: !ruby/regexp /Returns.*/
+          :replace: 'Returns the list of children or `nil`'
+:wxDataViewModel.GetValue:
+  :detail:
+    :pre:
+      :para:
+        - :pattern: !ruby/regexp /This\s+function\s+should\s+fill.*the\s+given\s+column./
+          :subst: ''

@@ -25,6 +25,10 @@ module WXRuby3
         %w[wxDataObjectSimple wxDataObjectComposite wxBitmapDataObject wxFileDataObject wxTextDataObject wxCustomDataObject wxImageDataObject wxURLDataObject].each do |kls|
           spec.no_proxy kls
         end
+        if Config.instance.wx_version_check('3.3.4') > 0 && Config.instance.features_set?('WXMSW')
+          spec.items << 'wxVirtualFileDataObject'
+          spec.no_proxy 'wxVirtualFileDataObject'
+        end
 
         # ignore the shortened 'convenience' forms
         spec.ignore 'wxDataObjectSimple::GetDataHere(void *) const'
@@ -52,6 +56,23 @@ module WXRuby3
           # believing it to be abstract doesn't provide an allocator for this
           # class. This overrides this.
           spec.make_concrete kls
+        end
+        wrap_virtfileobject_in_ruby = ''
+        if Config.instance.wx_version_check('3.3.4') > 0 && Config.instance.features_set?('WXMSW')
+          spec.make_concrete 'wxVirtualFileDataObject'
+          # for OpenStream
+          spec.map 'std::unique_ptr< wxInputStream >' => 'Wx::InputStream' do
+            map_out code: <<~__CODE
+              $result = SWIG_NewPointerObj(SWIG_as_voidptr($1.release()), SWIGTYPE_p_wxInputStream, SWIG_POINTER_OWN);              
+              __CODE
+          end
+          # data object wrapper snippet (do it like this to prevent visibility of swig type in code if not available)
+          wrap_virtfileobject_in_ruby = <<~__HEREDOC
+            if ((do_ptr = dynamic_cast<wxVirtualFileDataObject*> (d_obj)))
+            {
+              return SWIG_NewPointerObj(do_ptr, SWIGTYPE_p_wxVirtualFileDataObject, 0);
+            }
+            __HEREDOC
         end
 
         # Once a DataObject has been added, it belongs to the wxDataObjectComposite object,
@@ -110,21 +131,8 @@ module WXRuby3
           #include <wx/richtext/richtextbuffer.h>
           #endif
 
-          // Add custom object wrapper for DataObjectComposite#get_object result
-          static VALUE wxRuby_WrapDataObjectSimple(wxDataObjectSimple* d_obj)
+          static VALUE __wrap_data_object_simple(wxDataObjectSimple* d_obj)
           {
-            if (!d_obj)
-              return Qnil;
-
-            // check if we have this object tracked
-            VALUE r_obj = SWIG_RubyInstanceFor(d_obj);
-            if (r_obj != Qnil)
-            {
-              swig_class* sklass = (swig_class *) SWIGTYPE_p_wxDataObjectSimple->clientdata;
-              if (rb_obj_is_kind_of(r_obj, sklass->klass))
-                return r_obj; 
-            }      
-            
             // Otherwise check the returned type and create a new object wrapper
             void* do_ptr;
             if ((do_ptr = dynamic_cast<wxBitmapDataObject*> (d_obj)))
@@ -147,6 +155,7 @@ module WXRuby3
             {
               return SWIG_NewPointerObj(do_ptr, SWIGTYPE_p_wxTextDataObject, 0);
             }
+          #{wrap_virtfileobject_in_ruby}
           #if wxUSE_HTML && (wxVERSION_NUMBER >= 3300)
             if ((do_ptr = dynamic_cast<wxHTMLDataObject*> (d_obj)))
             {
@@ -155,7 +164,6 @@ module WXRuby3
               return SWIG_NewPointerObj(do_ptr, swig_type, 0);
             }
           #endif
-          /** Leave these for now. RichText has special needs
           #if wxUSE_RICHTEXT 
             if ((do_ptr = dynamic_cast<wxRichTextBufferDataObject*> (d_obj)))
             {
@@ -164,9 +172,61 @@ module WXRuby3
               return SWIG_NewPointerObj(do_ptr, swig_type, 0);
             }
           #endif
-          **/
             return SWIG_NewPointerObj(SWIG_as_voidptr(d_obj), SWIGTYPE_p_wxDataObjectSimple, 0);
           }
+          
+          // Add custom object wrapper for DataObjectComposite#get_object result
+          static VALUE wxRuby_WrapDataObjectSimple(wxDataObjectSimple* d_obj)
+          {
+            if (!d_obj)
+              return Qnil;
+
+            // check if we have this object tracked
+            VALUE r_obj = SWIG_RubyInstanceFor(d_obj);
+            if (r_obj != Qnil)
+            {
+              swig_class* sklass = (swig_class *) SWIGTYPE_p_wxDataObjectSimple->clientdata;
+              if (rb_obj_is_kind_of(r_obj, sklass->klass))
+                return r_obj; 
+            }      
+
+            return __wrap_data_object_simple(d_obj);             
+          }
+
+          WXRUBY_EXPORT VALUE WxRuby_WrapDataObject(wxDataObject* d_obj)
+          {
+            if (!d_obj)
+              return Qnil;
+
+            // check if we have this object tracked
+            VALUE r_obj = SWIG_RubyInstanceFor(d_obj);
+            if (r_obj != Qnil)
+            {
+              swig_class* sklass = (swig_class *) SWIGTYPE_p_wxDataObject->clientdata;
+              if (rb_obj_is_kind_of(r_obj, sklass->klass))
+                return r_obj; 
+            }
+
+            wxDataObjectSimple* simple_do = dynamic_cast<wxDataObjectSimple*>(d_obj);
+            if (simple_do)
+              return __wrap_data_object_simple(simple_do);
+
+            wxURLDataObject* url_do = dynamic_cast<wxURLDataObject*> (d_obj);
+            if (url_do)
+            {
+              return SWIG_NewPointerObj(url_do, SWIGTYPE_p_wxURLDataObject, 0);
+            }  
+
+            wxDataObjectComposite* comp_do = dynamic_cast<wxDataObjectComposite*> (d_obj);
+            if (comp_do)
+            {
+              return SWIG_NewPointerObj(url_do, SWIGTYPE_p_wxDataObjectComposite, 0);
+            }  
+
+            return Qnil; // unknown  
+          }
+
+          
           __HEREDOC
         # install GC marker
         spec.add_swig_code '%markfunc wxDataObjectComposite "GC_mark_wxCompositeDataObject";'

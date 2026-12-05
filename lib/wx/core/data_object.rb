@@ -75,7 +75,7 @@ module Wx
 
   class TextDataObject
 
-    # override this to loose the extra terminating 0 we otherwise get
+    # override this to lose the extra terminating 0 we otherwise get
     def get_data_here(*)
       self.get_text
     end

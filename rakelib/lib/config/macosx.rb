@@ -119,7 +119,7 @@ module WXRuby3
           end
 
           def install_prerequisites
-            pkg_deps = check_tool_pkgs
+            pkg_deps = super
             PkgManager.install(pkg_deps)
             []
           end
