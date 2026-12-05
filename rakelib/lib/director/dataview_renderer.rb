@@ -57,9 +57,11 @@ module WXRuby3
                                       wxDataViewChoiceByIndexRenderer wxDataViewDateRenderer wxDataViewIconTextRenderer
                                       wxDataViewProgressRenderer wxDataViewTextRenderer wxDataViewToggleRenderer
                                       wxDataViewCustomRenderer wxDataViewSpinRenderer].each do |kls|
-          spec.extend_interface kls,
-                                'bool GetValue(wxVariant &value_out) const override',
-                                'bool SetValue(const wxVariant &value) override'
+          if kls != 'wxDataViewCustomRenderer'
+            spec.extend_interface kls,
+                                  'bool GetValue(wxVariant &value_out) const override',
+                                  'bool SetValue(const wxVariant &value) override'
+          end
           if Config.instance.features_set?('USE_ACCESSIBILITY')
             spec.extend_interface kls, 'wxString GetAccessibleDescription() const override'
           end
