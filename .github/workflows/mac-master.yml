@@ -134,7 +134,7 @@ jobs:
       id: 'macports'
 
     - name: Install SWIG
-      if: matrix.wxr_type == 'develop'
+      if: matrix.wxr_type == 'develop' || (matrix.wxr_type == 'gem' && matrix.wxw_type != 'embed')
       run: |
         if [ "${{ matrix.arch }}" == "x86_64" ]; then
           sudo port install swig
@@ -274,11 +274,11 @@ jobs:
           gem install $(echo pkg/*.gem)
         else
           if [ "${{ matrix.wxw_type }}" == "system" ]; then
-            gem install $(echo pkg/*.gem) && wxruby setup --autoinstall
+            gem install $(echo pkg/*.gem) && wxruby setup
           elif [ "${{ matrix.wxw_type }}" == "embed" ]; then
             gem install $(echo pkg/*.gem) && wxruby setup --autoinstall
           else
-            gem install $(echo pkg/*.gem) && wxruby setup --wxwin=$WXWIN_INSTALL --autoinstall
+            gem install $(echo pkg/*.gem) && wxruby setup --wxwin=$WXWIN_INSTALL
           fi
         fi
 
