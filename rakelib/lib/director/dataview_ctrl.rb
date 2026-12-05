@@ -22,7 +22,7 @@ module WXRuby3
         spec.items << 'wxDataViewListCtrl' << 'wxDataViewTreeCtrl'
         spec.add_header_code <<~__HEREDOC
             WXRUBY_TRACE_GUARD(WxRubyTraceMarkDVCtrl, "GC_MARK_DVCTRL")
-            WXRUBY_EXPORT void GC_mark_wxDataViewCtrl(void* ptr)
+            static void GC_mark_wxDataViewCtrl(void* ptr)
             {
               WXRUBY_TRACE_IF(WxRubyTraceMarkDVCtrl, 2)
                 WXRUBY_TRACE("> GC_mark_wxDataViewCtrl : " << ptr)
