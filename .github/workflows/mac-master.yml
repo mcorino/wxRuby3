@@ -255,31 +255,19 @@ jobs:
         ruby tools/check_swig_types.rb
 
     - name: Build wxRuby3 gem
-      if: matrix.wxr_type == 'gem' || matrix.wxr_type == 'bingem'
+      if: matrix.wxr_type == 'gem'
       run: |
-        if [ "${{ matrix.wxr_type }}" == "gem" ]; then
-          bundle exec rake gem
-        else
-          bundle exec rake bingem
-        fi
-
-    - name: Remove wxWidgets
-      if: matrix.wxw_type == 'develop' && matrix.wxr_type == 'bingem'
-      run: rm -rf $WXWIDGETS_ROOT
+        bundle exec rake gem
 
     - name: Install wxRuby3 gem
       if: matrix.wxr_type != 'develop'
       run: |
-        if [ "${{ matrix.wxr_type }}" == "bingem" ]; then
-          gem install $(echo pkg/*.gem)
+        if [ "${{ matrix.wxw_type }}" == "system" ]; then
+          gem install $(echo pkg/*.gem) -- prebuilt=none && wxruby setup
+        elif [ "${{ matrix.wxw_type }}" == "embed" ]; then
+          gem install $(echo pkg/*.gem) -- prebuilt=none && wxruby setup --autoinstall
         else
-          if [ "${{ matrix.wxw_type }}" == "system" ]; then
-            gem install $(echo pkg/*.gem) && wxruby setup
-          elif [ "${{ matrix.wxw_type }}" == "embed" ]; then
-            gem install $(echo pkg/*.gem) && wxruby setup --autoinstall
-          else
-            gem install $(echo pkg/*.gem) && wxruby setup --wxwin=$WXWIN_INSTALL
-          fi
+          gem install $(echo pkg/*.gem) -- prebuilt=none && wxruby setup --wxwin=$WXWIN_INSTALL
         fi
 
     - name: Run wxRuby3 regression tests
