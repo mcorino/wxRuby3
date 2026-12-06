@@ -140,14 +140,14 @@ jobs:
         run: |
           If ("${{ matrix.wxw_type }}" -eq "embed") {
             If ("${{ matrix.wxr_type }}" -eq "gem") {
-              foreach ($f in Get-ChildItem -Path pkg\*.gem) { gem install $f && wxruby setup --autoinstall }
+              foreach ($f in Get-ChildItem -Path pkg\*.gem) { gem install $f -- prebuilt=none && wxruby setup --autoinstall }
             }
             Else {
-              foreach ($f in Get-ChildItem -Path pkg\*.gem) { gem install $f }
+              foreach ($f in Get-ChildItem -Path pkg\*.gem) { gem install $f -- prebuilt=none }
             }
           }
           Else {
-            foreach ($f in Get-ChildItem -Path pkg\*.gem) { gem install $f && wxruby setup --wxwin=$env:WXWIN_ROOT }
+            foreach ($f in Get-ChildItem -Path pkg\*.gem) { gem install $f -- prebuilt=none && wxruby setup --wxwin=$env:WXWIN_ROOT }
           }
 
       - name: Run wxRuby3 regression tests
