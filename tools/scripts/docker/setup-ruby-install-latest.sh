@@ -22,7 +22,6 @@ else
 
 #  tar -xzf $RUBY_INSTALL_LATEST_FILE
 #  cd $RUBY_INSTALL_LATEST_DIR
-  tar -xzf ruby-install.tar.gz
   cd ruby-install
   make install
   cd ..

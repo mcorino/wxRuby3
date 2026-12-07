@@ -100,6 +100,8 @@ jobs:
         curl -s -L $RUBY_INSTALL_LATEST_URL --output ruby-install.tar.gz
         curl -s -L $RUBY_INSTALL_LATEST_URL.asc --output ruby-install.tar.gz.asc
         gpg --verify ruby-install.tar.gz.asc ruby-install.tar.gz || exit 1
+        tar -xzf ruby-install.tar.gz
+        mv ${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST }} ruby-install
 
     - name: Setup Dockerfile
       run: |
