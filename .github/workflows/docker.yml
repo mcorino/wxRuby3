@@ -84,6 +84,7 @@ jobs:
         RUBY_INSTALL_LATEST_URL=$(curl -s https://api.github.com/repos/postmodern/ruby-install/releases/latest | grep browser_download_url | cut -d\" -f4 | grep -E '.tar.gz$')
         echo "RUBY_INSTALL_LATEST_URL=${RUBY_INSTALL_LATEST_URL}" >> "$GITHUB_ENV"
         echo "RUBY_INSTALL_LATEST=$(basename ${RUBY_INSTALL_LATEST_URL})" >> "$GITHUB_OUTPUT"
+        echo "RUBY_INSTALL_LATEST_DIR=$(basename -s .tar.gz ${RUBY_INSTALL_LATEST_URL})" "$GITHUB_ENV"
 
     - name: Cache ruby-install
       id: cache-ruby-install
@@ -101,7 +102,7 @@ jobs:
         curl -s -L $RUBY_INSTALL_LATEST_URL.asc --output ruby-install.tar.gz.asc
         gpg --verify ruby-install.tar.gz.asc ruby-install.tar.gz || exit 1
         tar -xzf ruby-install.tar.gz
-        mv ${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST }} ruby-install
+        mv -f ${RUBY_INSTALL_LATEST_DIR} ruby-install
 
     - name: Setup Dockerfile
       run: |
