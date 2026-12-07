@@ -78,6 +78,29 @@ jobs:
     - name: Checkout wxRuby3
       uses: actions/checkout@v6
 
+    - name: Get latest ruby-install release
+      id: get-ruby-install-latest
+      run: |
+        RUBY_INSTALL_LATEST_URL=$(curl -s https://api.github.com/repos/postmodern/ruby-install/releases/latest | grep browser_download_url | cut -d\" -f4 | grep -E '.tar.gz$')
+        echo "RUBY_INSTALL_LATEST_URL=${RUBY_INSTALL_LATEST_URL}" >> "$GITHUB_ENV"
+        echo "RUBY_INSTALL_LATEST=$(basename ${RUBY_INSTALL_LATEST_URL})" >> "$GITHUB_OUTPUT"
+
+    - name: Cache ruby-install
+      id: cache-ruby-install
+      uses: actions/cache@v6
+      with:
+        path: ${{ env.RUBY_INSTALL_LATEST }}
+        key: docker-${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST }}
+
+    - name: Download latest ruby-install release archive
+      if: steps.cache-ruby-install.outputs.cache-hit != 'true'
+      run: |
+        curl -s -L https://raw.github.com/postmodern/postmodern.github.io/main/postmodern.asc --output postmodern.asc
+        gpg --import postmodern.asc
+        curl -s -L $RUBY_INSTALL_LATEST_URL --output ruby-install.tar.gz
+        curl -s -L $RUBY_INSTALL_LATEST_URL.asc --output ruby-install.tar.gz.asc
+        gpg --verify ruby-install.tar.gz.asc ruby-install.tar.gz || exit 1
+
     - name: Setup Dockerfile
       run: |
         ${{ github.workspace }}/tools/scripts/docker/create-docker-file.sh ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }} ${{ matrix.target_base }} ${{ github.workspace }}/.github/actions/linux-docker-verify/Dockerfile
@@ -122,6 +145,29 @@ jobs:
     steps:
       - name: Checkout wxRuby3
         uses: actions/checkout@v6
+
+      - name: Get latest ruby-install release
+        id: get-ruby-install-latest
+        run: |
+          RUBY_INSTALL_LATEST_URL=$(curl -s https://api.github.com/repos/postmodern/ruby-install/releases/latest | grep browser_download_url | cut -d\" -f4 | grep -E '.tar.gz$')
+          echo "RUBY_INSTALL_LATEST_URL=${RUBY_INSTALL_LATEST_URL}" >> "$GITHUB_ENV"
+          echo "RUBY_INSTALL_LATEST=$(basename ${RUBY_INSTALL_LATEST_URL})" >> "$GITHUB_OUTPUT"
+
+      - name: Cache ruby-install
+        id: cache-ruby-install
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.RUBY_INSTALL_LATEST }}
+          key: docker-${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST }}
+
+      - name: Download latest ruby-install release archive
+        if: steps.cache-ruby-install.outputs.cache-hit != 'true'
+        run: |
+          curl -s -L https://raw.github.com/postmodern/postmodern.github.io/main/postmodern.asc --output postmodern.asc
+          gpg --import postmodern.asc
+          curl -s -L $RUBY_INSTALL_LATEST_URL --output ruby-install.tar.gz
+          curl -s -L $RUBY_INSTALL_LATEST_URL.asc --output ruby-install.tar.gz.asc
+          gpg --verify ruby-install.tar.gz.asc ruby-install.tar.gz || exit 1
 
       - name: Setup Dockerfile
         run: |
