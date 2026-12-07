@@ -89,7 +89,7 @@ jobs:
       id: cache-ruby-install
       uses: actions/cache@v6
       with:
-        path: ${{ env.RUBY_INSTALL_LATEST }}
+        path: ruby-install.tar.gz
         key: docker-${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST }}
 
     - name: Download latest ruby-install release archive
@@ -157,7 +157,7 @@ jobs:
         id: cache-ruby-install
         uses: actions/cache@v6
         with:
-          path: ${{ env.RUBY_INSTALL_LATEST }}
+          path: ruby-install.tar.gz
           key: docker-${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST }}
 
       - name: Download latest ruby-install release archive
