@@ -118,6 +118,7 @@ jobs:
     name: ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
     env:
       RUBY_INSTALL_LATEST: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
     steps:
       - name: Checkout wxRuby3
         uses: actions/checkout@v6
@@ -130,12 +131,17 @@ jobs:
           path: ruby-install.tar.gz
           key: docker-${{ env.RUBY_INSTALL_LATEST }}
 
-      - name: Download latest ruby-install release archive
+      - name: Check latest ruby-install release archive
         if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
         run: |
-          echo "steps.restore-ruby-install.outputs.cache-hit = ${{ steps.restore-ruby-install.outputs.cache-hit }}"
           echo "ERROR: Latest ruby-install cache missing!"
           exit 1
+
+      - name: Install latest ruby-install release archive
+        if: matrix.target_ruby == 'latest'
+        run: |
+          tar -xzf ruby-install.tar.gz
+          mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
 
       - name: Setup Dockerfile
         run: |
@@ -181,6 +187,7 @@ jobs:
     name: ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
     env:
       RUBY_INSTALL_LATEST: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
     steps:
       - name: Checkout wxRuby3
         uses: actions/checkout@v6
@@ -193,11 +200,17 @@ jobs:
           path: ruby-install.tar.gz
           key: docker-${{ env.RUBY_INSTALL_LATEST }}
 
-      - name: Download latest ruby-install release archive
+      - name: Check latest ruby-install release archive
         if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
         run: |
           echo "ERROR: Latest ruby-install cache missing!"
           exit 1
+
+      - name: Install latest ruby-install release archive
+        if: matrix.target_ruby == 'latest'
+        run: |
+          tar -xzf ruby-install.tar.gz
+          mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
 
       - name: Setup Dockerfile
         run: |
