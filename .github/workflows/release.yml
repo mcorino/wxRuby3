@@ -481,6 +481,7 @@ jobs:
   verify-docker-gem:
     needs:
       - release-gem
+      - setup-ruby-install-cache
       - release-docker-binpkg
     strategy:
       fail-fast: false
@@ -565,9 +566,31 @@ jobs:
     env:
       WXRUBY_RELEASE: ${{ needs.release-gem.outputs.version }}
       WXRUBY_PRERELEASE: ${{ needs.release-gem.outputs.prerelease }}
+      RUBY_INSTALL_LATEST: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
     steps:
       - name: Checkout wxRuby3
         uses: actions/checkout@v6
+
+      - name: Restore ruby-install cache
+        if: matrix.target_ruby == 'latest'
+        id: restore-ruby-install
+        uses: actions/cache/restore@v6
+        with:
+          path: ruby-install.tar.gz
+          key: docker-${{ env.RUBY_INSTALL_LATEST }}
+
+      - name: Check latest ruby-install release archive
+        if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
+        run: |
+          echo "ERROR: Latest ruby-install cache missing!"
+          exit 1
+
+      - name: Install latest ruby-install release archive
+        if: matrix.target_ruby == 'latest'
+        run: |
+          tar -xzf ruby-install.tar.gz
+          mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
 
       - name: Download release test gem artifact
         if: ${{ github.event_name == 'workflow_dispatch' }}
@@ -726,6 +749,7 @@ jobs:
   verify-docker-gem-prev-ver:
     needs:
       - release-gem
+      - setup-ruby-install-cache
       - release-docker-binpkg-prev-ver
     strategy:
       fail-fast: false
@@ -788,9 +812,31 @@ jobs:
     env:
       WXRUBY_RELEASE: ${{ needs.release-gem.outputs.version }}
       WXRUBY_PRERELEASE: ${{ needs.release-gem.outputs.prerelease }}
+      RUBY_INSTALL_LATEST: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
     steps:
       - name: Checkout wxRuby3
         uses: actions/checkout@v6
+
+      - name: Restore ruby-install cache
+        if: matrix.target_ruby == 'latest'
+        id: restore-ruby-install
+        uses: actions/cache/restore@v6
+        with:
+          path: ruby-install.tar.gz
+          key: docker-${{ env.RUBY_INSTALL_LATEST }}
+
+      - name: Check latest ruby-install release archive
+        if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
+        run: |
+          echo "ERROR: Latest ruby-install cache missing!"
+          exit 1
+
+      - name: Install latest ruby-install release archive
+        if: matrix.target_ruby == 'latest'
+        run: |
+          tar -xzf ruby-install.tar.gz
+          mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
 
       - name: Download release test gem artifact
         if: ${{ github.event_name == 'workflow_dispatch' }}
