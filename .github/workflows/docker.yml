@@ -131,6 +131,7 @@ jobs:
       - name: Download latest ruby-install release archive
         if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
         run: |
+          echo "steps.restore-ruby-install.outputs.cache-hit = ${{ steps.restore-ruby-install.outputs.cache-hit }}"
           echo "ERROR: Latest ruby-install cache missing!"
           exit 1
 
