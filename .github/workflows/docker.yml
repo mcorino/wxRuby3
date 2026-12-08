@@ -116,6 +116,8 @@ jobs:
             target_ruby: latest
     runs-on: ${{ matrix.os }}
     name: ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
+    env:
+      RUBY_INSTALL_LATEST: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
     steps:
       - name: Checkout wxRuby3
         uses: actions/checkout@v6
@@ -126,7 +128,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ruby-install.tar.gz
-          key: docker-${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST }}
+          key: docker-${{ env.RUBY_INSTALL_LATEST }}
 
       - name: Download latest ruby-install release archive
         if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
@@ -177,6 +179,8 @@ jobs:
             target_ruby: latest
     runs-on: ${{ matrix.os }}
     name: ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
+    env:
+      RUBY_INSTALL_LATEST: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
     steps:
       - name: Checkout wxRuby3
         uses: actions/checkout@v6
@@ -187,7 +191,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ruby-install.tar.gz
-          key: docker-${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST }}
+          key: docker-${{ env.RUBY_INSTALL_LATEST }}
 
       - name: Download latest ruby-install release archive
         if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
