@@ -38,8 +38,50 @@ permissions:
   contents: read
 
 jobs:
+  setup-ruby-install-cache:
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: x86_64
+    runs-on: ${{ matrix.os }}
+    name: setup-ruby-install-cache
+    outputs:
+      ruby_install_latest_url: ${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST_URL }}
+      ruby_install_latest: ${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST }}
+      ruby_install_latest_dir: ${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST_DIR }}
+    steps:
+      - name: Get latest ruby-install release
+        id: get-ruby-install-latest
+        run: |
+          RUBY_INSTALL_LATEST_URL=$(curl -s https://api.github.com/repos/postmodern/ruby-install/releases/latest | grep browser_download_url | cut -d\" -f4 | grep -E '.tar.gz$')
+          echo "RUBY_INSTALL_LATEST_URL=${RUBY_INSTALL_LATEST_URL}" >> "$GITHUB_OUTPUT"
+          echo "RUBY_INSTALL_LATEST=$(basename ${RUBY_INSTALL_LATEST_URL})" >> "$GITHUB_OUTPUT"
+          echo "RUBY_INSTALL_LATEST_DIR=$(basename -s .tar.gz ${RUBY_INSTALL_LATEST_URL})" >> "$GITHUB_OUTPUT"
+
+      - name: Cache ruby-install
+        id: cache-ruby-install
+        uses: actions/cache@v6
+        with:
+          path: ruby-install.tar.gz
+          key: docker-${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST }}
+
+      - name: Download latest ruby-install release archive
+        if: steps.cache-ruby-install.outputs.cache-hit != 'true'
+        run: |
+          curl -s -L https://raw.github.com/postmodern/postmodern.github.io/main/postmodern.asc --output postmodern.asc
+          gpg --import postmodern.asc
+          curl -s -L ${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST_URL }} --output ruby-install.tar.gz
+          curl -s -L ${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST_URL }}.asc --output ruby-install.tar.gz.asc
+          gpg --verify ruby-install.tar.gz.asc ruby-install.tar.gz || exit 1
+          tar -xzf ruby-install.tar.gz
+          mv -f ${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST_DIR }} ruby-install
+
   build-pr:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    needs: setup-ruby-install-cache
     strategy:
       fail-fast: false
       matrix:
@@ -74,9 +116,32 @@ jobs:
             target_ruby: latest
     runs-on: ${{ matrix.os }}
     name: ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
+    env:
+      RUBY_INSTALL_LATEST: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
     steps:
     - name: Checkout wxRuby3
       uses: actions/checkout@v7
+
+    - name: Restore ruby-install cache
+      if: matrix.target_ruby == 'latest'
+      id: restore-ruby-install
+      uses: actions/cache/restore@v6
+      with:
+        path: ruby-install.tar.gz
+        key: docker-${{ env.RUBY_INSTALL_LATEST }}
+
+    - name: Check latest ruby-install release archive
+      if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
+      run: |
+        echo "ERROR: Latest ruby-install cache missing!"
+        exit 1
+
+    - name: Install latest ruby-install release archive
+      if: matrix.target_ruby == 'latest'
+      run: |
+        tar -xzf ruby-install.tar.gz
+        mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
 
     - name: Setup Dockerfile
       run: |
@@ -91,6 +156,7 @@ jobs:
 
   build-pr-merge:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: setup-ruby-install-cache
     strategy:
       fail-fast: false
       matrix:
@@ -119,9 +185,32 @@ jobs:
             target_ruby: latest
     runs-on: ${{ matrix.os }}
     name: ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
+    env:
+      RUBY_INSTALL_LATEST: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
     steps:
       - name: Checkout wxRuby3
         uses: actions/checkout@v7
+
+      - name: Restore ruby-install cache
+        if: matrix.target_ruby == 'latest'
+        id: restore-ruby-install
+        uses: actions/cache/restore@v6
+        with:
+          path: ruby-install.tar.gz
+          key: docker-${{ env.RUBY_INSTALL_LATEST }}
+
+      - name: Check latest ruby-install release archive
+        if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
+        run: |
+          echo "ERROR: Latest ruby-install cache missing!"
+          exit 1
+
+      - name: Install latest ruby-install release archive
+        if: matrix.target_ruby == 'latest'
+        run: |
+          tar -xzf ruby-install.tar.gz
+          mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
 
       - name: Setup Dockerfile
         run: |
