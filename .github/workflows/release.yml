@@ -880,7 +880,6 @@ jobs:
             CXX: g++-12
             ruby: 'ruby'
             swig: '4'
-            configure_flags:
             use_xvfb: true
             build: true
             wxw_type: system
@@ -891,7 +890,6 @@ jobs:
             CXX: g++-12
             ruby: 'ruby'
             swig: '4'
-            configure_flags:
             use_xvfb: true
             build: true
             wxw_type: embed
