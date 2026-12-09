@@ -31,7 +31,7 @@ jobs:
       prerelease: ${{ steps.version_var.outputs.WXRUBY_PRERELEASE }}
     steps:
     - name: Checkout wxRuby3
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - uses: ruby/setup-ruby@v1
       with:
@@ -120,7 +120,7 @@ jobs:
 
     steps:
       - name: Checkout wxRuby3
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - uses: ruby/setup-ruby@v1
         with:
@@ -132,7 +132,7 @@ jobs:
 
       - name: Cache Doxygen
         id: cache-doxygen
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: doxygen-1.10.0.windows.x64.bin.zip
           key: ${{ runner.os }}-doxygen
@@ -226,7 +226,7 @@ jobs:
 
     steps:
       - name: Checkout wxRuby3
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install MacPorts
         if: matrix.arch == 'x86_64'
@@ -418,7 +418,7 @@ jobs:
       RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
     steps:
       - name: Checkout wxRuby3
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Restore ruby-install cache
         if: matrix.target_ruby == 'latest'
@@ -570,7 +570,7 @@ jobs:
       RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
     steps:
       - name: Checkout wxRuby3
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Restore ruby-install cache
         if: matrix.target_ruby == 'latest'
@@ -686,7 +686,7 @@ jobs:
       RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
     steps:
       - name: Checkout wxRuby3
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Restore ruby-install cache
         if: matrix.target_ruby == 'latest'
@@ -816,7 +816,7 @@ jobs:
       RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
     steps:
       - name: Checkout wxRuby3
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Restore ruby-install cache
         if: matrix.target_ruby == 'latest'
@@ -938,7 +938,7 @@ jobs:
 
       - name: checkout wxWidgets
         if: ${{ matrix.build && matrix.wxw_type != 'embed' }}
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: wxWidgets/wxWidgets
           path: ${{ env.WXWIDGETS_ROOT }}

@@ -120,8 +120,8 @@ jobs:
       RUBY_INSTALL_LATEST: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
       RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
     steps:
-      - name: Checkout wxRuby3
-        uses: actions/checkout@v6
+    - name: Checkout wxRuby3
+      uses: actions/checkout@v7
 
       - name: Restore ruby-install cache
         if: matrix.target_ruby == 'latest'
@@ -190,7 +190,7 @@ jobs:
       RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
     steps:
       - name: Checkout wxRuby3
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Restore ruby-install cache
         if: matrix.target_ruby == 'latest'
