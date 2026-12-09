@@ -123,36 +123,36 @@ jobs:
     - name: Checkout wxRuby3
       uses: actions/checkout@v7
 
-      - name: Restore ruby-install cache
-        if: matrix.target_ruby == 'latest'
-        id: restore-ruby-install
-        uses: actions/cache/restore@v6
-        with:
-          path: ruby-install.tar.gz
-          key: docker-${{ env.RUBY_INSTALL_LATEST }}
+    - name: Restore ruby-install cache
+      if: matrix.target_ruby == 'latest'
+      id: restore-ruby-install
+      uses: actions/cache/restore@v6
+      with:
+        path: ruby-install.tar.gz
+        key: docker-${{ env.RUBY_INSTALL_LATEST }}
 
-      - name: Check latest ruby-install release archive
-        if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
-        run: |
-          echo "ERROR: Latest ruby-install cache missing!"
-          exit 1
+    - name: Check latest ruby-install release archive
+      if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
+      run: |
+        echo "ERROR: Latest ruby-install cache missing!"
+        exit 1
 
-      - name: Install latest ruby-install release archive
-        if: matrix.target_ruby == 'latest'
-        run: |
-          tar -xzf ruby-install.tar.gz
-          mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
+    - name: Install latest ruby-install release archive
+      if: matrix.target_ruby == 'latest'
+      run: |
+        tar -xzf ruby-install.tar.gz
+        mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
 
-      - name: Setup Dockerfile
-        run: |
-          ${{ github.workspace }}/tools/scripts/docker/create-docker-file.sh ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }} ${{ matrix.target_base }} ${{ github.workspace }}/.github/actions/linux-docker-verify/Dockerfile
+    - name: Setup Dockerfile
+      run: |
+        ${{ github.workspace }}/tools/scripts/docker/create-docker-file.sh ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }} ${{ matrix.target_base }} ${{ github.workspace }}/.github/actions/linux-docker-verify/Dockerfile
 
-      - name: Verify wxRuby3 on docker image
-        uses: ./.github/actions/linux-docker-verify
-        id: verify
-        with:
-          distro: ${{ matrix.target_distro }}
-          ruby: ${{ matrix.target_ruby }}
+    - name: Verify wxRuby3 on docker image
+      uses: ./.github/actions/linux-docker-verify
+      id: verify
+      with:
+        distro: ${{ matrix.target_distro }}
+        ruby: ${{ matrix.target_ruby }}
 
   build-pr-merge:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
