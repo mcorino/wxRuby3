@@ -17,6 +17,7 @@ module WXRuby3
     module DateTime
 
       include Typemap::Module
+      include Typemap::DateTime
 
       define do
 
