@@ -14,6 +14,7 @@ module WXRuby3
 
       include Typemap::DataFormat
       include Typemap::DataObjectData
+      include Typemap::DateTime
 
       def setup
         super
