@@ -63,7 +63,7 @@ module WXRuby3
           # for OpenStream
           spec.map 'std::unique_ptr< wxInputStream >' => 'Wx::InputStream' do
             map_out code: <<~__CODE
-              $result = SWIG_NewPointerObj(SWIG_as_voidptr($1.release()), SWIGTYPE_p_wxInputStream, SWIG_POINTER_OWN);              
+              $result = SWIG_NewPointerObj(SWIG_as_voidptr($1.release()), wxRuby_GetSwigTypeForClassName("InputStream"), SWIG_POINTER_OWN);              
               __CODE
           end
           # data object wrapper snippet (do it like this to prevent visibility of swig type in code if not available)
