@@ -14,6 +14,7 @@ module WXRuby3
 
       include Typemap::DataFormat
       include Typemap::DataObjectData
+      include Typemap::DateTime
 
       def setup
         super
@@ -63,8 +64,25 @@ module WXRuby3
           # for OpenStream
           spec.map 'std::unique_ptr< wxInputStream >' => 'Wx::InputStream' do
             map_out code: <<~__CODE
-              $result = SWIG_NewPointerObj(SWIG_as_voidptr($1.release()), SWIGTYPE_p_wxInputStream, SWIG_POINTER_OWN);              
+              $result = SWIG_NewPointerObj(SWIG_as_voidptr($1.release()), wxRuby_GetSwigTypeForClassName("InputStream"), SWIG_POINTER_OWN);              
               __CODE
+          end
+          # for GetSize
+          spec.map 'wxFileOffset' => 'Integer' do
+            # we need the inline method here as we do not want SWIG to preprocess the code
+            # as it will do in the type mapping code sections
+            add_header_code <<~__CODE
+              inline VALUE __wxFileOffset2ruby(wxFileOffset offs)
+              {
+              #ifdef wxHAS_HUGE_FILES
+                return LL2NUM(offs);
+              #else
+                return LONG2NUM(offs);
+              #endif
+              } 
+              __CODE
+
+            map_out code: '$result = __wxFileOffset2ruby($1);'
           end
           # data object wrapper snippet (do it like this to prevent visibility of swig type in code if not available)
           wrap_virtfileobject_in_ruby = <<~__HEREDOC
