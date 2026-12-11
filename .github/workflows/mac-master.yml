@@ -2,7 +2,7 @@ name: MacOS wxOSX master builds
 
 on:
   schedule:
-    - cron: '0 5 * * 5'
+    - cron: '13 4 * * 5'
   workflow_dispatch:
 
 concurrency:
