@@ -28,6 +28,13 @@ module WXRuby3
           spec.ignore 'wxBitmapComboBox::Insert(const wxString &, const wxBitmap &, unsigned int, void *)',
                       'wxBitmapComboBox::Append(const wxString &, const wxBitmap &, void *)'
         end
+        if Config.instance.features_set?('WXOSX')
+          # not documented but inherited from wxComboCtrl in case of the generic implementation
+          spec.extend_interface 'wxBitmapComboBox',
+                                'void SetPopupMaxHeight(int height)',
+                                'void SetPopupMinWidth(int width)',
+                                visibility: 'public'
+        end
         spec.map_apply 'long * OUTPUT' => [ 'long *from', 'long *to' ]
       end
 
