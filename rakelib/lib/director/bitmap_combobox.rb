@@ -16,14 +16,26 @@ module WXRuby3
 
       def setup
         super
-        setup_ctrl_with_items('wxBitmapComboBox')
-        spec.override_inheritance_chain('wxBitmapComboBox',
-                                        %w[wxComboBox
-                                           wxControlWithItems
-                                           wxControl
-                                           wxWindow
-                                           wxEvtHandler
-                                           wxObject])
+        if Config.instance.features_set?('WXOSX')
+          # inheritance for the generic implementation deviates from the native
+          # versions
+          spec.override_inheritance_chain('wxBitmapComboBox',
+                                          %w[wxOwnerDrawnComboBox
+                                             wxComboCtrl
+                                             wxControl
+                                             wxWindow
+                                             wxEvtHandler
+                                             wxObject])
+        else
+          setup_ctrl_with_items('wxBitmapComboBox')
+          spec.override_inheritance_chain('wxBitmapComboBox',
+                                          %w[wxComboBox
+                                             wxControlWithItems
+                                             wxControl
+                                             wxWindow
+                                             wxEvtHandler
+                                             wxObject])
+        end
         if Config.instance.wx_version_check('3.3.0') <= 0
           spec.ignore 'wxBitmapComboBox::Insert(const wxString &, const wxBitmap &, unsigned int, void *)',
                       'wxBitmapComboBox::Append(const wxString &, const wxBitmap &, void *)'
