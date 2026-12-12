@@ -155,11 +155,16 @@ module WXRuby3
               if (ptr)
               {
                 // Mark any added item data
-                wxDataViewListStore* wx_dvls = reinterpret_cast<wxDataViewListStore*> (ptr);
+                wxDataViewListStore* wx_dvls = reinterpret_cast<wxDataViewListStore*> (ptr);  
                 for (unsigned int n=0; n < wx_dvls->GetItemCount() ;n++)
                 {
-                  wxUIntPtr data = wx_dvls->GetItemData(wx_dvls->GetItem(n));
-                  if (data) rb_gc_mark((VALUE)data);
+                  // use public member to access list lines (GC-safe)
+                  wxDataViewListStoreLine* line = wx_dvls->m_data[n];
+                  if (line)
+                  {
+                    wxUIntPtr data = line->GetData();
+                    if (data) rb_gc_mark((VALUE)data);
+                  }
                 }
               }               
             
