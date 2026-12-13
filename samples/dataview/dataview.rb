@@ -272,7 +272,7 @@ module DataView
     def is_enabled(item, col)
       node = _id2node(item)
       # disable Beethoven's ratings, his pieces can only be good
-      return false if col == 3 && node.artist.end_with?('Beethoven')
+      return false if node.container? || (col == 3 && node.artist.end_with?('Beethoven'))
 
       # also disable editing the year when it's not specified, this doesn't work
       # because the editor needs some initial value
@@ -2121,8 +2121,34 @@ module DataView
     end
 
     # HasValue page.
-    def on_has_value_value_changed(_event)
-
+    def on_has_value_value_changed(event)
+      # Ignore changes coming from our own #set_toggle_value calls below.
+      if @event_from_program
+        @event_from_program = false
+        return
+      end
+  
+      lc = @ctrl[Page_HasValue]
+  
+      column_toggle = 1
+  
+      # Handle selecting a radio button by unselecting all the other ones.
+      if event.get_column == column_toggle
+        row_changed = lc.item_to_row(event.item)
+        if lc.get_toggle_value(row_changed, column_toggle)
+          lc.get_item_count.times do |row|
+            if row != row_changed
+              @event_from_program = true
+              lc.set_toggle_value(false, row, column_toggle)
+            end
+          end
+        else # The item was cleared.
+          # Explicitly check it back, we want to always have exactly one
+          # checked radio item in this column.
+          @event_from_program = true
+          lc.set_toggle_value(true, row_changed, column_toggle)
+        end
+      end
     end
 
   end

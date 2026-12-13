@@ -266,7 +266,8 @@ module WXRuby3
   
               virtual ~RbAsyncProcCallEvent()
               {
-                wxRuby_RemoveTracking((void*)this);
+                wxRuby_UnlinkObject(this);
+                wxRuby_RemoveTracking(this);
               }
   
               virtual wxEvent *Clone() const wxOVERRIDE
