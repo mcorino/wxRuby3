@@ -14,6 +14,8 @@ module WXRuby3
 
     class BitmapComboBox < ControlWithItems
 
+      include Typemap::ComboPopup # for generic impl
+
       def setup
         super
         if Config.instance.features_set?('WXOSX')
