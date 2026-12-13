@@ -111,6 +111,10 @@ module Widgets
         Wx.log_message(dump_container_data(items)) unless ok
 
         @container.clear
+
+        # unlinking client data is asynchronous so yield to get that handled
+        Wx.get_app.yield
+
         ok &= verify_all_client_data_destroyed
     
         Wx.log_message("...%s", ok ? "passed" : "failed")
