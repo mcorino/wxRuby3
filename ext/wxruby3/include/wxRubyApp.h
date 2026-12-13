@@ -40,12 +40,16 @@ private:
     int GetExitCode() { return this->exit_code_; }
 
   protected:
+    typedef VALUE (*RUBY_INVOKE_FUNC) (VALUE);
+
+    static VALUE DoThreadPass(VALUE)
+    {
+      rb_thread_schedule();
+      return Qnil;
+    }
+
     virtual int DoRun() override
     {
-      static WxRuby_ID count_id("count");
-      static WxRuby_ID list_id("list");
-      static WxRuby_ID pass_id("pass");
-
       // run our own event loop
       bool needs_idle_evt = true;
       for (;;)
@@ -54,29 +58,20 @@ private:
                     && !Pending()
                         && !(wxTheApp && wxTheApp->HasPendingEvents()) )
         {
-          // check Ruby Ractors and/or Threads
-          bool needs_pass = false;
-          VALUE result  = rb_funcall(rb_cRactor, count_id(), 0);
-          needs_pass = !RB_NIL_P(result) && NUM2INT(result) > 1;
-          if (!needs_pass)
+          // call Thread.pass
+          int invoke_state = 0;
+          rb_protect (RUBY_INVOKE_FUNC(DoThreadPass),
+                      Qnil,
+                      &invoke_state);
+          if (invoke_state)
           {
-            result = rb_funcall(rb_cThread, list_id(), 0);
-            needs_pass = !RB_NIL_P(result) && TYPE(result) == T_ARRAY && RARRAY_LEN(result) > 1;
-          }
-          if (needs_pass)
-          {
-            // call Thread.pass
-            bool ex_caught = false;
-            result  = wxRuby_Funcall(ex_caught, rb_cThread, pass_id(), 0, 0);
-            if (ex_caught)
-            {
+            VALUE result = rb_errinfo();
 #ifdef __WXRB_DEBUG__
-              wxRuby_PrintException(result);
+            wxRuby_PrintException(result);
 #endif
-              wxRubyApp::GetInstance()->_store_ruby_exception(result);
-              this->exit_code_ = 1;
-              m_shouldExit = true;
-            }
+            wxRubyApp::GetInstance()->_store_ruby_exception(result);
+            this->exit_code_ = 1;
+            m_shouldExit = true;
           }
 
           if (!m_shouldExit && needs_idle_evt)
