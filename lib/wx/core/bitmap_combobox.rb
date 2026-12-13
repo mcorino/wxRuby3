@@ -8,7 +8,12 @@
 
 module Wx
 
-  class BitmapComboBox < Wx::ComboBox
+  parent_klass = if Wx::PLATFORM == 'WXOSX'
+                   Wx::OwnerDrawnComboBox
+                 else
+                   Wx::ComboBox
+                 end
+  class BitmapComboBox < parent_klass
 
     wx_append = instance_method :append
     wx_redefine_method :append do |item, *rest| #bitmap=Wx::NULL_BITMAP, data=nil|
