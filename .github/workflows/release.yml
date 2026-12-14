@@ -207,6 +207,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: macOS27
+            os: xcode-27
+            arch: arm64
+            ruby: 'ruby'
           - name: macOS26
             os: macos-26
             arch: arm64
@@ -893,8 +897,8 @@ jobs:
             use_xvfb: true
             build: true
             wxw_type: embed
-          - name: macOS26
-            os: macos-26
+          - name: macOS27
+            os: xcode-27
             arch: arm64
             ruby: 'ruby'
             build: false
