@@ -21,7 +21,7 @@ if [ "$ruby" == "system" ]; then
 else
   # testing with latest ruby
 
-  ./tools/scripts/docker/setup-ruby-install-latest.sh
+  ./tools/scripts/docker/setup-ruby-install-latest.sh "$ruby"
 
   ./tools/scripts/docker/build-wxruby3.sh --latest --binpkg 2>&1 | tee -a build-wxruby3.log
 fi
