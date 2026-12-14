@@ -13,7 +13,7 @@ else
   make install
   cd ..
 
-  if [ "$1" == "system" ] || [ "$1" == "" ]; then
+  if [ "$1" == "latest" ] || [ "$1" == "" ]; then
     ruby-install --system ruby -- --disable-install-rdoc --enable-shared
   else
     ruby-install --system ruby "$1" -- --disable-install-rdoc --enable-shared

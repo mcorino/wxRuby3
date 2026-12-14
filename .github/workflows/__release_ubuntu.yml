@@ -62,7 +62,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Restore ruby-install cache
-        if: matrix.target_ruby == 'latest'
+        if: matrix.target_ruby != 'system'
         id: restore-ruby-install
         uses: actions/cache/restore@v6
         with:
@@ -70,13 +70,13 @@ jobs:
           key: docker-${{ env.RUBY_INSTALL_LATEST }}
 
       - name: Check latest ruby-install release archive
-        if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
+        if: matrix.target_ruby != 'system' && steps.restore-ruby-install.outputs.cache-hit != 'true'
         run: |
           echo "ERROR: Latest ruby-install cache missing!"
           exit 1
 
       - name: Install latest ruby-install release archive
-        if: matrix.target_ruby == 'latest'
+        if: matrix.target_ruby != 'system'
         run: |
           tar -xzf ruby-install.tar.gz
           mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
@@ -175,7 +175,7 @@ jobs:
           mv pkg/*.gem ./
 
       - name: Restore ruby-install cache
-        if: matrix.target_ruby == 'latest'
+        if: matrix.target_ruby != 'system'
         id: restore-ruby-install
         uses: actions/cache/restore@v6
         with:
@@ -183,13 +183,13 @@ jobs:
           key: docker-${{ env.RUBY_INSTALL_LATEST }}
 
       - name: Check latest ruby-install release archive
-        if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
+        if: matrix.target_ruby != 'system' && steps.restore-ruby-install.outputs.cache-hit != 'true'
         run: |
           echo "ERROR: Latest ruby-install cache missing!"
           exit 1
 
       - name: Install latest ruby-install release archive
-        if: matrix.target_ruby == 'latest'
+        if: matrix.target_ruby != 'system'
         run: |
           tar -xzf ruby-install.tar.gz
           mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
