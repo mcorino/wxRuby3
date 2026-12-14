@@ -13,5 +13,10 @@ else
   make install
   cd ..
 
-  ruby-install --system ruby -- --disable-install-rdoc --enable-shared
+  if [ "$1" == "system" ] || [ "$1" == "" ]; then
+    ruby-install --system ruby -- --disable-install-rdoc --enable-shared
+  else
+    ruby-install --system ruby "$1" -- --disable-install-rdoc --enable-shared
+  fi
+
 fi
