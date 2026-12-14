@@ -1,5 +1,8 @@
 name: __release_ubuntu.yml
 on:
+  push:
+    tags:
+      - none*
   workflow_dispatch:
     inputs:
       ruby_install_latest:
