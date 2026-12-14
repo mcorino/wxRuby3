@@ -1,4 +1,4 @@
-name: __release_ubuntu.yml
+name: __release_fedora_latest.yml
 on:
   workflow_dispatch:
     inputs:
@@ -34,24 +34,14 @@ jobs:
         include:
           - os: ubuntu-24.04-arm
             arch: arm64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: '3.3.8'
+            target_distro: fedora
+            target_base: '45'
+            target_ruby: 'system'
           - os: ubuntu-24.04
             arch: x86_64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: '3.3.8'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: 'latest'
+            target_distro: fedora
+            target_base: '45'
+            target_ruby: 'system'
     runs-on: ${{ matrix.os }}
     name: binpkg ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
     env:
@@ -128,24 +118,14 @@ jobs:
         include:
           - os: ubuntu-24.04-arm
             arch: arm64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: '3.3.8'
+            target_distro: fedora
+            target_base: '45'
+            target_ruby: 'system'
           - os: ubuntu-24.04
             arch: x86_64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: '3.3.8'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: 'latest'
+            target_distro: fedora
+            target_base: '45'
+            target_ruby: 'system'
     runs-on: ${{ matrix.os }}
     name: test ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
     env:

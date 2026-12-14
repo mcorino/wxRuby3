@@ -199,100 +199,14 @@ jobs:
           name: wxruby3_release_test_bin_${{ matrix.name }}
           path: pkg/*
 
-  release-macosx-binpkg:
-    needs: release-gem
-    runs-on: ${{ matrix.os }}
-    name: binpkg ${{ matrix.os }} ${{ matrix.arch}} (${{ github.ref_name }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: macOS27
-            os: xcode-27
-            arch: arm64
-            ruby: 'ruby'
-          - name: macOS26
-            os: macos-26
-            arch: arm64
-            ruby: 'ruby'
-          - name: macOS26
-            os: macos-26-intel
-            arch: x86_64
-            ruby: 'ruby'
-          - name: macOS15
-            os: macos-15
-            arch: arm64
-            ruby: 'ruby'
-          - name: macOS15
-            os: macos-15-intel
-            arch: x86_64
-            ruby: 'ruby'
-
-    steps:
-      - name: Checkout wxRuby3
-        uses: actions/checkout@v7
-
-      - name: Install MacPorts
-        if: matrix.arch == 'x86_64'
-        uses: melusina-org/setup-macports@v1
-        id: 'macports'
-
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: ${{ matrix.ruby }}
-
-      - name: Setup Ruby gems
-        run: |
-          bundle install
-
-      - name: Install doxygen
-        uses: ssciwr/doxygen-install@v2
-        with:
-          version: "1.16.1"
-
-      - name: Display build environment
-        run: |
-          echo "$env:PATH"
-          ruby -v
-
-      - name: Configure wxRuby3
-        run: |
-          bundle exec rake configure[--with-wxwin,--autoinstall]
-
-      - name: Build wxRuby3
-        run: |
-          bundle exec rake build
-
-      - name: Build wxRuby3 binpkg
-        run: |
-          bundle exec rake binpkg
-
-      - name: Upload bin pkg as release asset
-        if: github.event_name != 'workflow_dispatch'
-        uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: pkg/*.pkg
-          tag: ${{ github.ref }}
-          overwrite: true
-          file_glob: true
-
-      - name: Upload bin pkg digest signature as release asset
-        if: github.event_name != 'workflow_dispatch'
-        uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: pkg/*.sha
-          tag: ${{ github.ref }}
-          overwrite: true
-          file_glob: true
-
-      - name: Upload bin pkg as release test artifacts
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v7
-        with:
-          name: wxruby3_release_test_bin_${{ matrix.name }}
-          path: pkg/*
+  release-macosx:
+    needs:
+      - release-gem
+    uses: $/.github/workflows/__release_macosx.yml
+    secrets: inherit
+    with:
+      release_version: ${{ needs.release-gem.outputs.version }}
+      prerelease: ${{ needs.release-gem.outputs.prerelease == '1' }}
 
   setup-ruby-install-cache:
     needs: release-gem
@@ -335,544 +249,117 @@ jobs:
           tar -xzf ruby-install.tar.gz
           mv -f ${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST_DIR }} ruby-install
 
-  release-docker-binpkg:
-    needs: setup-ruby-install-cache
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'system'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'system'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: fedora
-            target_base: '45'
-            target_ruby: 'system'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: fedora
-            target_base: '45'
-            target_ruby: 'system'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: 'system'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: 'system'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: linuxmint
-            target_docker_image: ['linuxmintd', 'mint22.3-amd64']
-            target_base: 'latest'
-            target_ruby: 'system'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: linuxmint
-            target_docker_image: ['linuxmintd', 'mint22.3-amd64']
-            target_base: 'latest'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: opensuse
-            target_docker_image: ['opensuse', 'leap']
-            target_base: '16.0'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: opensuse
-            target_docker_image: ['opensuse', 'leap']
-            target_base: '16.0'
-            target_ruby: 'latest'
-    runs-on: ${{ matrix.os }}
-    name: binpkg ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
-    env:
-      RUBY_INSTALL_LATEST: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
-      RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
-    steps:
-      - name: Checkout wxRuby3
-        uses: actions/checkout@v7
-
-      - name: Restore ruby-install cache
-        if: matrix.target_ruby == 'latest'
-        id: restore-ruby-install
-        uses: actions/cache/restore@v6
-        with:
-          path: ruby-install.tar.gz
-          key: docker-${{ env.RUBY_INSTALL_LATEST }}
-
-      - name: Check latest ruby-install release archive
-        if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
-        run: |
-          echo "ERROR: Latest ruby-install cache missing!"
-          exit 1
-
-      - name: Install latest ruby-install release archive
-        if: matrix.target_ruby == 'latest'
-        run: |
-          tar -xzf ruby-install.tar.gz
-          mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
-
-      - name: Setup Dockerfile
-        run: |
-          ${{ github.workspace }}/tools/scripts/docker/create-docker-file.sh ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }} ${{ matrix.target_base }} ${{ github.workspace }}/.github/actions/linux-docker-release/Dockerfile
-
-      - name: Build wxRuby3 on docker image
-        uses: ./.github/actions/linux-docker-release
-        id: docker-release
-        with:
-          distro: ${{ matrix.target_distro }}
-          ruby: ${{ matrix.target_ruby }}
-
-      - name: Upload bin pkg as release asset
-        if: github.event_name != 'workflow_dispatch'
-        uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: pkg/*.pkg
-          tag: ${{ github.ref }}
-          overwrite: true
-          file_glob: true
-
-      - name: Upload bin pkg digest signature as release asset
-        if: github.event_name != 'workflow_dispatch'
-        uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: pkg/*.sha
-          tag: ${{ github.ref }}
-          overwrite: true
-          file_glob: true
-
-      - name: Upload bin pkg as release test artifacts
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v7
-        with:
-          name: wxruby3_release_test_bin_${{ matrix.arch }}_${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '_'), matrix.target_distro)}}_${{ matrix.target_base }}_${{ matrix.target_ruby}}
-          path: pkg/*
-
-  verify-docker-gem:
+  release-debian-latest:
     needs:
       - release-gem
       - setup-ruby-install-cache
-      - release-docker-binpkg
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'system'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'system'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: fedora
-            target_base: '45'
-            target_ruby: 'system'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: fedora
-            target_base: '45'
-            target_ruby: 'system'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: 'system'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: 'system'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: ubuntu
-            target_base: '26.04'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: linuxmint
-            target_docker_image: ['linuxmintd', 'mint22.3-amd64']
-            target_base: 'latest'
-            target_ruby: 'system'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: linuxmint
-            target_docker_image: ['linuxmintd', 'mint22.3-amd64']
-            target_base: 'latest'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: opensuse
-            target_docker_image: ['opensuse', 'leap']
-            target_base: '16.0'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: opensuse
-            target_docker_image: ['opensuse', 'leap']
-            target_base: '16.0'
-            target_ruby: 'latest'
-    runs-on: ${{ matrix.os }}
-    name: test ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
-    env:
-      WXRUBY_RELEASE: ${{ needs.release-gem.outputs.version }}
-      WXRUBY_PRERELEASE: ${{ needs.release-gem.outputs.prerelease }}
-      RUBY_INSTALL_LATEST: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
-      RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
-    steps:
-      - name: Checkout wxRuby3
-        uses: actions/checkout@v7
+    uses: $/.github/workflows/__release_debian_latest.yml
+    secrets: inherit
+    with:
+      ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
+      release_version: ${{ needs.release-gem.outputs.version }}
+      prerelease: ${{ needs.release-gem.outputs.prerelease == '1' }}
 
-      - name: Restore ruby-install cache
-        if: matrix.target_ruby == 'latest'
-        id: restore-ruby-install
-        uses: actions/cache/restore@v6
-        with:
-          path: ruby-install.tar.gz
-          key: docker-${{ env.RUBY_INSTALL_LATEST }}
-
-      - name: Check latest ruby-install release archive
-        if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
-        run: |
-          echo "ERROR: Latest ruby-install cache missing!"
-          exit 1
-
-      - name: Install latest ruby-install release archive
-        if: matrix.target_ruby == 'latest'
-        run: |
-          tar -xzf ruby-install.tar.gz
-          mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
-
-      - name: Download release test gem artifact
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: wxruby3_release_test_gem
-
-      - name: Download bin pkg artifacts
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: wxruby3_release_test_bin_${{ matrix.arch }}_${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '_'), matrix.target_distro)}}_${{ matrix.target_base }}_${{ matrix.target_ruby}}
-
-      - name: Setup Dockerfile
-        run: |
-          ${{ github.workspace }}/tools/scripts/docker/create-docker-file.sh ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }} ${{ matrix.target_base }} ${{ github.workspace }}/.github/actions/linux-docker-release-verify/Dockerfile
-
-      - name: Verify wxRuby3 on docker image
-        uses: ./.github/actions/linux-docker-release-verify
-        id: docker-release-verify
-        with:
-          distro: ${{ matrix.target_distro }}
-          ruby: ${{ matrix.target_ruby }}
-          test: ${{ case(github.event_name == 'workflow_dispatch', '1', '0') }}
-          release: ${{ env.WXRUBY_RELEASE }}
-          pre: ${{ env.WXRUBY_PRERELEASE }}
-          ghtoken: ${{ secrets.GITHUB_TOKEN }}
-
-  release-docker-binpkg-prev-ver:
-    needs:
-      - setup-ruby-install-cache
-      - release-docker-binpkg
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: debian
-            target_base: 12
-            target_ruby: latest
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: debian
-            target_base: 12
-            target_ruby: latest
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: fedora
-            target_base: '44'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: fedora
-            target_base: '44'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: ubuntu
-            target_base: '24.04'
-            target_ruby: 'system'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: ubuntu
-            target_base: '24.04'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: ubuntu
-            target_base: '24.04'
-            target_ruby: 'system'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: ubuntu
-            target_base: '24.04'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: opensuse
-            target_docker_image: ['opensuse', 'leap']
-            target_base: '15.6'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: opensuse
-            target_docker_image: ['opensuse', 'leap']
-            target_base: '15.6'
-            target_ruby: 'latest'
-    runs-on: ${{ matrix.os }}
-    name: binpkg ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
-    env:
-      RUBY_INSTALL_LATEST: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
-      RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
-    steps:
-      - name: Checkout wxRuby3
-        uses: actions/checkout@v7
-
-      - name: Restore ruby-install cache
-        if: matrix.target_ruby == 'latest'
-        id: restore-ruby-install
-        uses: actions/cache/restore@v6
-        with:
-          path: ruby-install.tar.gz
-          key: docker-${{ env.RUBY_INSTALL_LATEST }}
-
-      - name: Check latest ruby-install release archive
-        if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
-        run: |
-          echo "ERROR: Latest ruby-install cache missing!"
-          exit 1
-
-      - name: Install latest ruby-install release archive
-        if: matrix.target_ruby == 'latest'
-        run: |
-          tar -xzf ruby-install.tar.gz
-          mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
-
-      - name: Setup Dockerfile
-        run: |
-          ${{ github.workspace }}/tools/scripts/docker/create-docker-file.sh ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }} ${{ matrix.target_base }} ${{ github.workspace }}/.github/actions/linux-docker-release/Dockerfile
-
-      - name: Build wxRuby3 on docker image
-        uses: ./.github/actions/linux-docker-release
-        id: docker-release
-        with:
-          distro: ${{ matrix.target_distro }}
-          ruby: ${{ matrix.target_ruby }}
-
-      - name: Upload bin pkg as release asset
-        if: github.event_name != 'workflow_dispatch'
-        uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: pkg/*.pkg
-          tag: ${{ github.ref }}
-          overwrite: true
-          file_glob: true
-
-      - name: Upload bin pkg digest signature as release asset
-        if: github.event_name != 'workflow_dispatch'
-        uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: pkg/*.sha
-          tag: ${{ github.ref }}
-          overwrite: true
-          file_glob: true
-
-      - name: Upload bin pkg as release test artifacts
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v7
-        with:
-          name: wxruby3_release_test_bin_${{ matrix.arch }}_${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '_'), matrix.target_distro)}}_${{ matrix.target_base }}_${{ matrix.target_ruby}}
-          path: pkg/*
-
-  verify-docker-gem-prev-ver:
+  release-debian-prev:
     needs:
       - release-gem
       - setup-ruby-install-cache
-      - release-docker-binpkg-prev-ver
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: debian
-            target_base: 12
-            target_ruby: latest
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: debian
-            target_base: 12
-            target_ruby: latest
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: fedora
-            target_base: '44'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: fedora
-            target_base: '44'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: ubuntu
-            target_base: '24.04'
-            target_ruby: 'system'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: ubuntu
-            target_base: '24.04'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: ubuntu
-            target_base: '24.04'
-            target_ruby: 'system'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: ubuntu
-            target_base: '24.04'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: opensuse
-            target_docker_image: ['opensuse', 'leap']
-            target_base: '15.6'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: opensuse
-            target_docker_image: ['opensuse', 'leap']
-            target_base: '15.6'
-            target_ruby: 'latest'
-    runs-on: ${{ matrix.os }}
-    name: test ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
-    env:
-      WXRUBY_RELEASE: ${{ needs.release-gem.outputs.version }}
-      WXRUBY_PRERELEASE: ${{ needs.release-gem.outputs.prerelease }}
-      RUBY_INSTALL_LATEST: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
-      RUBY_INSTALL_LATEST_DIR: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
-    steps:
-      - name: Checkout wxRuby3
-        uses: actions/checkout@v7
+    uses: $/.github/workflows/__release_debian_prev.yml
+    secrets: inherit
+    with:
+      ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
+      release_version: ${{ needs.release-gem.outputs.version }}
+      prerelease: ${{ needs.release-gem.outputs.prerelease == '1' }}
 
-      - name: Restore ruby-install cache
-        if: matrix.target_ruby == 'latest'
-        id: restore-ruby-install
-        uses: actions/cache/restore@v6
-        with:
-          path: ruby-install.tar.gz
-          key: docker-${{ env.RUBY_INSTALL_LATEST }}
+  release-ubuntu-latest:
+    needs:
+      - release-gem
+      - setup-ruby-install-cache
+    uses: $/.github/workflows/__release_ubuntu_latest.yml
+    secrets: inherit
+    with:
+      ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
+      release_version: ${{ needs.release-gem.outputs.version }}
+      prerelease: ${{ needs.release-gem.outputs.prerelease == '1' }}
 
-      - name: Check latest ruby-install release archive
-        if: matrix.target_ruby == 'latest' && steps.restore-ruby-install.outputs.cache-hit != 'true'
-        run: |
-          echo "ERROR: Latest ruby-install cache missing!"
-          exit 1
+  release-ubuntu-prev:
+    needs:
+      - release-gem
+      - setup-ruby-install-cache
+    uses: $/.github/workflows/__release_ubuntu_prev.yml
+    secrets: inherit
+    with:
+      ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
+      release_version: ${{ needs.release-gem.outputs.version }}
+      prerelease: ${{ needs.release-gem.outputs.prerelease == '1' }}
 
-      - name: Install latest ruby-install release archive
-        if: matrix.target_ruby == 'latest'
-        run: |
-          tar -xzf ruby-install.tar.gz
-          mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
+  release-fedora-latest:
+    needs:
+      - release-gem
+      - setup-ruby-install-cache
+    uses: $/.github/workflows/__release_fedora_latest.yml
+    secrets: inherit
+    with:
+      ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
+      release_version: ${{ needs.release-gem.outputs.version }}
+      prerelease: ${{ needs.release-gem.outputs.prerelease == '1' }}
 
-      - name: Download release test gem artifact
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: wxruby3_release_test_gem
+  release-fedora-prev:
+    needs:
+      - release-gem
+      - setup-ruby-install-cache
+    uses: $/.github/workflows/__release_fedora_prev.yml
+    secrets: inherit
+    with:
+      ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
+      release_version: ${{ needs.release-gem.outputs.version }}
+      prerelease: ${{ needs.release-gem.outputs.prerelease == '1' }}
 
-      - name: Download bin pkg artifacts
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: wxruby3_release_test_bin_${{ matrix.arch }}_${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '_'), matrix.target_distro)}}_${{ matrix.target_base }}_${{ matrix.target_ruby}}
+  release-opensuse-latest:
+    needs:
+      - release-gem
+      - setup-ruby-install-cache
+    uses: $/.github/workflows/__release_opensuse_latest.yml
+    secrets: inherit
+    with:
+      ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
+      release_version: ${{ needs.release-gem.outputs.version }}
+      prerelease: ${{ needs.release-gem.outputs.prerelease == '1' }}
 
-      - name: Setup Dockerfile
-        run: |
-          ${{ github.workspace }}/tools/scripts/docker/create-docker-file.sh ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }} ${{ matrix.target_base }} ${{ github.workspace }}/.github/actions/linux-docker-release-verify/Dockerfile
+  release-opensuse-prev:
+    needs:
+      - release-gem
+      - setup-ruby-install-cache
+    uses: $/.github/workflows/__release_opensuse_prev.yml
+    secrets: inherit
+    with:
+      ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
+      release_version: ${{ needs.release-gem.outputs.version }}
+      prerelease: ${{ needs.release-gem.outputs.prerelease == '1' }}
 
-      - name: Verify wxRuby3 on docker image
-        uses: ./.github/actions/linux-docker-release-verify
-        id: docker-release-verify
-        with:
-          distro: ${{ matrix.target_distro }}
-          ruby: ${{ matrix.target_ruby }}
-          test: ${{ case(github.event_name == 'workflow_dispatch', '1', '0') }}
-          release: ${{ env.WXRUBY_RELEASE }}
-          pre: ${{ env.WXRUBY_PRERELEASE }}
-          ghtoken: ${{ secrets.GITHUB_TOKEN }}
+  release-linuxmint-latest:
+    needs:
+      - release-gem
+      - setup-ruby-install-cache
+    uses: $/.github/workflows/__release_linuxmint_latest.yml
+    secrets: inherit
+    with:
+      ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
+      ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
+      release_version: ${{ needs.release-gem.outputs.version }}
+      prerelease: ${{ needs.release-gem.outputs.prerelease == '1' }}
 
   verify-gem:
     needs:
       - release-gem
-      - release-macosx-binpkg
     strategy:
       fail-fast: false
       matrix:
@@ -884,8 +371,6 @@ jobs:
             CXX: g++-12
             ruby: 'ruby'
             swig: '4'
-            use_xvfb: true
-            build: true
             wxw_type: system
           - name: Ubuntu2204
             os: ubuntu-22.04
@@ -894,29 +379,7 @@ jobs:
             CXX: g++-12
             ruby: 'ruby'
             swig: '4'
-            use_xvfb: true
-            build: true
             wxw_type: embed
-          - name: macOS27
-            os: xcode-27
-            arch: arm64
-            ruby: 'ruby'
-            build: false
-          - name: macOS26
-            os: macos-26-intel
-            arch: x86_64
-            ruby: 'ruby'
-            build: false
-          - name: macOS15
-            os: macos-15
-            arch: arm64
-            ruby: 'ruby'
-            build: false
-          - name: macOS15
-            os: macos-15-intel
-            arch: x86_64
-            ruby: 'ruby'
-            build: false
 
     runs-on: ${{ matrix.os }}
     name: test ${{ matrix.os }} wxRuby Gem Test (${{ github.ref_name }})
@@ -925,8 +388,8 @@ jobs:
       WXWIDGETS_LATEST_STABLE: ${{ vars.WXWIDGETS_LATEST_STABLE }}
       wxGTK_VERSION: ${{ matrix.gtk_version && matrix.gtk_version || 3 }}
       wxCONFIGURE_FLAGS: ${{ matrix.configure_flags }}
-      wxUSE_ASAN: ${{ matrix.use_asan && 1 || 0 }}
-      wxUSE_XVFB: ${{ matrix.use_xvfb && 1 || 0 }}
+      wxUSE_ASAN: '0'
+      wxUSE_XVFB: '1'
       WX_EXTRA_PACKAGES: doxygen patchelf
       CC: ${{ matrix.CC }}
       CXX: ${{ matrix.CXX }}
@@ -939,7 +402,7 @@ jobs:
           ruby-version: ${{ matrix.ruby }}
 
       - name: checkout wxWidgets
-        if: ${{ matrix.build && matrix.wxw_type != 'embed' }}
+        if: ${{ matrix.wxw_type != 'embed' }}
         uses: actions/checkout@v7
         with:
           repository: wxWidgets/wxWidgets
@@ -948,12 +411,12 @@ jobs:
           submodules: 'recursive'
 
       - name: Prepare package repos
-        if: ${{ matrix.os == 'ubuntu-22.04' && matrix.wxw_type == 'embed' }}
+        if: ${{ matrix.wxw_type == 'embed' }}
         run: |
           sudo apt-get update
 
       - name: Set up build environment
-        if: ${{ matrix.build && matrix.wxw_type != 'embed' }}
+        if: ${{ matrix.wxw_type != 'embed' }}
         run: |
           # Install locales used by our tests to run all the tests instead of
           # skipping them.
@@ -967,7 +430,7 @@ jobs:
           ruby -v
 
       - name: Configuring wxWidgets
-        if: ${{ matrix.build && matrix.wxw_type != 'embed' }}
+        if: ${{ matrix.wxw_type != 'embed' }}
         working-directory: ${{ env.WXWIDGETS_ROOT }}
         run: |
           wxCONFIGURE_OPTIONS="$wxCONFIGURE_FLAGS"
@@ -984,26 +447,13 @@ jobs:
           fi
 
       - name: Build and install wxWidgets
-        if: ${{ matrix.build && matrix.wxw_type != 'embed' }}
+        if: ${{ matrix.wxw_type != 'embed' }}
         working-directory: ${{ env.WXWIDGETS_ROOT }}
         run: |
           sudo make install && sudo ldconfig
 
-      - name: Install wxRuby3 gem with binary package
-        if: ${{ !matrix.build && github.event_name != 'workflow_dispatch' }}
-        env:
-          PGH_TOKEN: ${{ secrets.PGH_TOKEN }}
-        run: |
-          echo gem sources --add "https://mcorino:\$PGH_TOKEN@rubygems.pkg.github.com/mcorino/" > add_ghpkg_source
-          . ./add_ghpkg_source
-          if [ "$WXRUBY_PRERELEASE" == "1" ]; then
-            gem install wxruby3 -v $WXRUBY_RELEASE --pre -- prebuilt=only
-          else
-            gem install wxruby3 -v $WXRUBY_RELEASE -- prebuilt=only
-          fi
-
       - name: Install wxRuby3 gem for local build
-        if: ${{ matrix.build && github.event_name != 'workflow_dispatch' }}
+        if: ${{ github.event_name != 'workflow_dispatch' }}
         env:
           PGH_TOKEN: ${{ secrets.PGH_TOKEN }}
         run: |
@@ -1019,7 +469,7 @@ jobs:
           fi
 
       - name: Setup wxRuby3 gem with local build
-        if: ${{ matrix.build && github.event_name != 'workflow_dispatch' }}
+        if: ${{ github.event_name != 'workflow_dispatch' }}
         run: |
           if [ "${{ matrix.wxw_type }}" == "embed" ]; then
             wxruby setup --autoinstall
@@ -1033,19 +483,8 @@ jobs:
         with:
           name: wxruby3_release_test_gem
 
-      - name: Download bin pkg artifacts
-        if: ${{ !matrix.build && github.event_name == 'workflow_dispatch' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: wxruby3_release_test_bin_${{ matrix.name }}
-
-      - name: Install wxRuby3 gem with binary package (release test)
-        if: ${{ !matrix.build && github.event_name == 'workflow_dispatch' }}
-        run: |
-          gem install ./$(echo wxruby3*.gem) -- package=`pwd`/$(echo wxruby3*.pkg)
-
       - name: Install wxRuby3 gem for local build (release test)
-        if: ${{ matrix.build && github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           gem install ./$(echo wxruby3*.gem) -- prebuilt=none
           if wxruby check || [ "$?" != "1" ]; then
@@ -1053,7 +492,7 @@ jobs:
           fi
 
       - name: Setup wxRuby3 gem with local build (release test)
-        if: ${{ matrix.build && github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           if [ "${{ matrix.wxw_type }}" == "embed" ]; then
             wxruby setup --autoinstall
@@ -1062,12 +501,10 @@ jobs:
           fi
 
       - name: Check wxRuby3 gem install
-        if: matrix.wxr_type != 'develop'
         run: |
           wxruby check
 
       - name: Run wxRuby3 regression tests (XVFB)
-        if: ${{ matrix.use_xvfb }}
         run: |
           ulimit -c unlimited
           TEST_CMD="wxruby test"
@@ -1079,11 +516,6 @@ jobs:
             fi
             exit $rc
           fi
-
-      - name: Run wxRuby3 regression tests
-        if: ${{ !matrix.use_xvfb }}
-        run: |
-          wxruby test
 
 
   verify-gem-windows:
