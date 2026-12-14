@@ -26,8 +26,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - name: wxMac macOS 26
-          runner: macos-26
+        - name: wxMac macOS 27
+          runner: xcode-27
           arch: arm64
           wxWidgets: 'master'
           ruby: 'ruby'
