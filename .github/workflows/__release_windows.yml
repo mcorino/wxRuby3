@@ -13,7 +13,7 @@ on:
         required: true
         type: boolean
 env:
-  from_dispatch: ${{ github.event_name == 'workflow_dispatch' || inputs.from_dispatch }}
+  from_dispatch: ${{ github.event_name == 'workflow_dispatch' || inputs.from_dispatch == true }}
 
 jobs:
   release-windows-binpkg:
@@ -120,7 +120,7 @@ jobs:
     name: test ${{ matrix.os }} wxRuby Gem Test
     env:
       WXRUBY_RELEASE: '${{ inputs.release_version }}'
-      WXRUBY_PRERELEASE: ${{ case((github.event_name != 'workflow_dispatch' || inputs.from_dispatch) && inputs.prerelease, '1', '0') }}
+      WXRUBY_PRERELEASE: ${{ case((github.event_name != 'workflow_dispatch' || inputs.from_dispatch == true) && inputs.prerelease == true, '1', '0') }}
     strategy:
       fail-fast: false
       matrix:

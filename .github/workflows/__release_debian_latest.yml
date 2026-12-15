@@ -46,27 +46,26 @@ jobs:
             target_distro: debian
             target_base: '13'
             target_ruby: 'system'
-#          - os: ubuntu-24.04-arm
-#            arch: arm64
-#            target_distro: debian
-#            target_base: '13'
-#            target_ruby: 'latest'
-#          - os: ubuntu-24.04
-#            arch: x86_64
-#            target_distro: debian
-#            target_base: '13'
-#            target_ruby: 'system'
-#          - os: ubuntu-24.04
-#            arch: x86_64
-#            target_distro: debian
-#            target_base: '13'
-#            target_ruby: 'latest'
+          - os: ubuntu-24.04-arm
+            arch: arm64
+            target_distro: debian
+            target_base: '13'
+            target_ruby: 'latest'
+          - os: ubuntu-24.04
+            arch: x86_64
+            target_distro: debian
+            target_base: '13'
+            target_ruby: 'system'
+          - os: ubuntu-24.04
+            arch: x86_64
+            target_distro: debian
+            target_base: '13'
+            target_ruby: 'latest'
     runs-on: ${{ matrix.os }}
     name: binpkg ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
     env:
       RUBY_INSTALL_LATEST: ${{ inputs.ruby_install_latest }}
       RUBY_INSTALL_LATEST_DIR: ${{ inputs.ruby_install_latest_dir }}
-      WXRUBY_PRERELEASE: ${{ case((github.event_name != 'workflow_dispatch' || inputs.from_dispatch == true) && inputs.prerelease == true, '1', '0') }}
     steps:
       - name: Checkout wxRuby3
         uses: actions/checkout@v7
@@ -141,21 +140,21 @@ jobs:
             target_distro: debian
             target_base: '13'
             target_ruby: 'system'
-#          - os: ubuntu-24.04-arm
-#            arch: arm64
-#            target_distro: debian
-#            target_base: '13'
-#            target_ruby: 'latest'
-#          - os: ubuntu-24.04
-#            arch: x86_64
-#            target_distro: debian
-#            target_base: '13'
-#            target_ruby: 'system'
-#          - os: ubuntu-24.04
-#            arch: x86_64
-#            target_distro: debian
-#            target_base: '13'
-#            target_ruby: 'latest'
+          - os: ubuntu-24.04-arm
+            arch: arm64
+            target_distro: debian
+            target_base: '13'
+            target_ruby: 'latest'
+          - os: ubuntu-24.04
+            arch: x86_64
+            target_distro: debian
+            target_base: '13'
+            target_ruby: 'system'
+          - os: ubuntu-24.04
+            arch: x86_64
+            target_distro: debian
+            target_base: '13'
+            target_ruby: 'latest'
     runs-on: ${{ matrix.os }}
     name: test ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
     env:
