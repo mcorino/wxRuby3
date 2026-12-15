@@ -153,6 +153,10 @@ jobs:
         with:
           ruby-version: ${{ matrix.ruby }}
 
+      - name: Checkout wxRuby3
+        if: ${{ env.from_dispatch }}
+        uses: actions/checkout@v7
+
       - name: Setup Ruby gems
         if: ${{ env.from_dispatch }}
         run: |
