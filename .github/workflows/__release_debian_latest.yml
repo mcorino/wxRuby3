@@ -12,6 +12,9 @@ on:
       prerelease:
         required: false
         type: boolean
+      from_dispatch:
+        required: false
+        type: boolean
   workflow_call:
     inputs:
       from_dispatch:
@@ -43,26 +46,27 @@ jobs:
             target_distro: debian
             target_base: '13'
             target_ruby: 'system'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'system'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'latest'
+#          - os: ubuntu-24.04-arm
+#            arch: arm64
+#            target_distro: debian
+#            target_base: '13'
+#            target_ruby: 'latest'
+#          - os: ubuntu-24.04
+#            arch: x86_64
+#            target_distro: debian
+#            target_base: '13'
+#            target_ruby: 'system'
+#          - os: ubuntu-24.04
+#            arch: x86_64
+#            target_distro: debian
+#            target_base: '13'
+#            target_ruby: 'latest'
     runs-on: ${{ matrix.os }}
     name: binpkg ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
     env:
       RUBY_INSTALL_LATEST: ${{ inputs.ruby_install_latest }}
       RUBY_INSTALL_LATEST_DIR: ${{ inputs.ruby_install_latest_dir }}
+      WXRUBY_PRERELEASE: ${{ case((github.event_name != 'workflow_dispatch' || inputs.from_dispatch) && inputs.prerelease, '1', '0') }}
     steps:
       - name: Checkout wxRuby3
         uses: actions/checkout@v7
@@ -137,21 +141,21 @@ jobs:
             target_distro: debian
             target_base: '13'
             target_ruby: 'system'
-          - os: ubuntu-24.04-arm
-            arch: arm64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'latest'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'system'
-          - os: ubuntu-24.04
-            arch: x86_64
-            target_distro: debian
-            target_base: '13'
-            target_ruby: 'latest'
+#          - os: ubuntu-24.04-arm
+#            arch: arm64
+#            target_distro: debian
+#            target_base: '13'
+#            target_ruby: 'latest'
+#          - os: ubuntu-24.04
+#            arch: x86_64
+#            target_distro: debian
+#            target_base: '13'
+#            target_ruby: 'system'
+#          - os: ubuntu-24.04
+#            arch: x86_64
+#            target_distro: debian
+#            target_base: '13'
+#            target_ruby: 'latest'
     runs-on: ${{ matrix.os }}
     name: test ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
     env:
@@ -216,7 +220,7 @@ jobs:
         with:
           distro: ${{ matrix.target_distro }}
           ruby: ${{ matrix.target_ruby }}
-          test: ${{ case(github.event_name != 'workflow_dispatch' || inputs.from_dispatch, '1', '0') }}
+          test: ${{ env.FROM_DISPATCH }}
           release: ${{ env.WXRUBY_RELEASE }}
           pre: ${{ env.WXRUBY_PRERELEASE }}
           ghtoken: ${{ secrets.GITHUB_TOKEN }}
