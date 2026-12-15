@@ -59,7 +59,7 @@ jobs:
             target_base: '13'
             target_ruby: 'latest'
     runs-on: ${{ matrix.os }}
-    name: binpkg ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }} ${{ case(env.from_dispatch == 'true', 'from_dispatch', 'from_call') }}
+    name: binpkg ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
     env:
       RUBY_INSTALL_LATEST: ${{ inputs.ruby_install_latest }}
       RUBY_INSTALL_LATEST_DIR: ${{ inputs.ruby_install_latest_dir }}
@@ -216,7 +216,7 @@ jobs:
         with:
           distro: ${{ matrix.target_distro }}
           ruby: ${{ matrix.target_ruby }}
-          test: ${{ case(env.from_dispatch == true, '1', '0') }}
+          test: ${{ case(github.event_name != 'workflow_dispatch' || inputs.from_dispatch, '1', '0') }}
           release: ${{ env.WXRUBY_RELEASE }}
           pre: ${{ env.WXRUBY_PRERELEASE }}
           ghtoken: ${{ secrets.GITHUB_TOKEN }}
