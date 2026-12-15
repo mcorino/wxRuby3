@@ -59,7 +59,7 @@ jobs:
             target_base: '13'
             target_ruby: 'latest'
     runs-on: ${{ matrix.os }}
-    name: binpkg ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
+    name: binpkg ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }} ${{ case(false || env.from_dispatch, 'from_dispatch', 'from_call') }}
     env:
       RUBY_INSTALL_LATEST: ${{ inputs.ruby_install_latest }}
       RUBY_INSTALL_LATEST_DIR: ${{ inputs.ruby_install_latest_dir }}
