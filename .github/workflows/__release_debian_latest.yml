@@ -34,7 +34,7 @@ on:
         type: boolean
 env:
   from_dispatch: ${{ github.event_name == 'workflow_dispatch' || inputs.from_dispatch }}
-  not_verify_from_dispatch: ${{ case(inputs.from_dispatch, '1', '0') }}
+  not_verify_from_dispatch: ${{ case(inputs.from_dispatch == true, '1', '0') }}
 
 jobs:
   release-docker-binpkg:
