@@ -3,12 +3,17 @@ on:
   workflow_dispatch:
   workflow_call:
     inputs:
+      from_dispatch:
+        required: true
+        type: boolean
       release_version:
         required: true
         type: string
       prerelease:
         required: true
         type: boolean
+env:
+  from_dispatch: ${{ github.event_name == 'workflow_dispatch' || inputs.from_dispatch }}
 
 jobs:
   release-macosx-binpkg:
@@ -37,7 +42,7 @@ jobs:
             arch: x86_64
             ruby: 'ruby'
     runs-on: ${{ matrix.os }}
-    name: binpkg ${{ matrix.os }} ${{ matrix.arch}} (${{ github.ref_name }})
+    name: binpkg ${{ matrix.os }} ${{ matrix.arch}}
 
     steps:
       - name: Checkout wxRuby3
@@ -79,27 +84,27 @@ jobs:
           bundle exec rake binpkg
 
       - name: Upload bin pkg as release asset
-        if: github.event_name != 'workflow_dispatch'
+        if: ${{ !env.from_dispatch }}
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file: pkg/*.pkg
-          tag: ${{ github.ref }}
+          tag: v${{ inputs.release_version }}
           overwrite: true
           file_glob: true
 
       - name: Upload bin pkg digest signature as release asset
-        if: github.event_name != 'workflow_dispatch'
+        if: ${{ !env.from_dispatch }}
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file: pkg/*.sha
-          tag: ${{ github.ref }}
+          tag: v${{ inputs.release_version }}
           overwrite: true
           file_glob: true
 
       - name: Upload bin pkg as release test artifacts
-        if: github.event_name == 'workflow_dispatch'
+        if: ${{ env.from_dispatch }}
         uses: actions/upload-artifact@v7
         with:
           name: wxruby3_release_test_bin_${{ matrix.name }}
@@ -138,10 +143,10 @@ jobs:
             build: false
 
     runs-on: ${{ matrix.os }}
-    name: test ${{ matrix.os }} wxRuby Gem Test (${{ github.ref_name }})
+    name: test ${{ matrix.os }} ${{ matrix.arch}} wxRuby Gem Test
     env:
       WXRUBY_RELEASE: '${{ inputs.release_version }}'
-      WXRUBY_PRERELEASE: ${{ case(github.event_name != 'workflow_dispatch' && inputs.prerelease, '1', '0') }}
+      WXRUBY_PRERELEASE: ${{ case(!env.from_dispatch && inputs.prerelease, '1', '0') }}
     steps:
       - name: Install Ruby
         uses: ruby/setup-ruby@v1
@@ -149,12 +154,12 @@ jobs:
           ruby-version: ${{ matrix.ruby }}
 
       - name: Setup Ruby gems
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+        if: ${{ env.from_dispatch }}
         run: |
           bundle install
 
       - name: Build wxRuby3 gem
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+        if: ${{ env.from_dispatch }}
         run: |
           bundle exec rake gem
           mv pkg/*.gem ./
@@ -165,7 +170,7 @@ jobs:
           ruby -v
 
       - name: Install wxRuby3 gem with binary package
-        if: ${{ github.event_name != 'workflow_dispatch' }}
+        if: ${{ !env.from_dispatch }}
         env:
           PGH_TOKEN: ${{ secrets.PGH_TOKEN }}
         run: |
@@ -178,13 +183,13 @@ jobs:
           fi
 
       - name: Download bin pkg artifacts
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+        if: ${{ env.from_dispatch }}
         uses: actions/download-artifact@v8
         with:
           name: wxruby3_release_test_bin_${{ matrix.name }}
 
       - name: Install wxRuby3 gem with binary package (release test)
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+        if: ${{ env.from_dispatch }}
         run: |
           gem install ./$(echo wxruby3*.gem) -- package=`pwd`/$(echo wxruby3*.pkg)
 

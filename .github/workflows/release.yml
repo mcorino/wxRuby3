@@ -100,104 +100,16 @@ jobs:
           echo "WXRUBY_PRERELEASE=0" >> "$GITHUB_OUTPUT"
         fi
 
-  release-windows-binpkg:
-    if: github.event_name != 'workflow_dispatch'
-    needs: release-gem
-    runs-on: ${{ matrix.os }}
-    name: binpkg ${{ matrix.os }}
-    env:
-      DOXYGEN_ROOT: ${{ github.workspace }}\doxygen
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Windows2022
-            os: windows-2022
-            platform: 'x64'
-            CXX: g++-12
-            ruby: 'ruby'
-            swig: '4'
 
-    steps:
-      - name: Checkout wxRuby3
-        uses: actions/checkout@v7
-
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: ${{ matrix.ruby }}
-
-      - name: Setup Ruby gems
-        run: |
-          bundle install
-
-      - name: Cache Doxygen
-        id: cache-doxygen
-        uses: actions/cache@v6
-        with:
-          path: doxygen-1.10.0.windows.x64.bin.zip
-          key: ${{ runner.os }}-doxygen
-
-      - name: Download Doxygen tool
-        if: steps.cache-doxygen.outputs.cache-hit != 'true'
-        run: |
-          wget.exe https://www.doxygen.nl/files/doxygen-1.10.0.windows.x64.bin.zip
-          $hash = '2135c1d5bdd6e067b3d0c40a4daac5d63d0fee1b3f4d6ef1e4f092db0d632d5b'
-          if ((Get-FileHash doxygen-1.10.0.windows.x64.bin.zip -Algorithm SHA256).Hash -ne $hash) {
-            del doxygen-1.10.0.windows.x64.bin.zip
-            throw "Doxygen Hash doesn't match!"
-          }
-
-      - name: Install Doxygen package
-        run: |
-          Expand-Archive -LiteralPath '.\doxygen-1.10.0.windows.x64.bin.zip' -DestinationPath $env:DOXYGEN_ROOT -Force
-          echo "$env:DOXYGEN_ROOT" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-
-      - name: Display build environment
-        run: |
-          echo "$env:PATH"
-          ruby -v
-          doxygen -v
-          ridk exec bash -c 'gcc -v'
-          ridk exec bash -c 'g++ -v'
-
-      - name: Configure wxRuby3
-        run: |
-          bundle exec rake configure[--with-wxwin,--autoinstall]
-
-      - name: Build wxRuby3
-        run: |
-          bundle exec rake build
-
-      - name: Build wxRuby3 binpkg
-        run: |
-          bundle exec rake binpkg
-
-      - name: Upload bin pkg as release asset
-        if: github.event_name != 'workflow_dispatch'
-        uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: pkg/*.pkg
-          tag:  ${{ github.ref }}
-          overwrite: true
-          file_glob: true
-
-      - name: Upload bin pkg digest signature as release asset
-        if: github.event_name != 'workflow_dispatch'
-        uses: svenstaro/upload-release-action@v2
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          file: pkg/*.sha
-          tag:  ${{ github.ref }}
-          overwrite: true
-          file_glob: true
-
-      - name: Upload bin pkg as release test artifacts
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v7
-        with:
-          name: wxruby3_release_test_bin_${{ matrix.name }}
-          path: pkg/*
+  release-windows:
+    needs:
+      - release-gem
+    uses: $/.github/workflows/__release_windows.yml
+    secrets: inherit
+    with:
+      from_dispatch: ${{ github.event_name == 'workflow_dispatch' }}
+      release_version: ${{ needs.release-gem.outputs.version }}
+      prerelease: ${{ needs.release-gem.outputs.prerelease == '1' }}
 
   release-macosx:
     needs:
@@ -205,6 +117,7 @@ jobs:
     uses: $/.github/workflows/__release_macosx.yml
     secrets: inherit
     with:
+      from_dispatch: ${{ github.event_name == 'workflow_dispatch' }}
       release_version: ${{ needs.release-gem.outputs.version }}
       prerelease: ${{ needs.release-gem.outputs.prerelease == '1' }}
 
@@ -249,6 +162,7 @@ jobs:
           tar -xzf ruby-install.tar.gz
           mv -f ${{ steps.get-ruby-install-latest.outputs.RUBY_INSTALL_LATEST_DIR }} ruby-install
 
+
   release-debian-latest:
     needs:
       - release-gem
@@ -256,6 +170,7 @@ jobs:
     uses: $/.github/workflows/__release_debian_latest.yml
     secrets: inherit
     with:
+      from_dispatch: ${{ github.event_name == 'workflow_dispatch' }}
       ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
       ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
       release_version: ${{ needs.release-gem.outputs.version }}
@@ -268,6 +183,7 @@ jobs:
     uses: $/.github/workflows/__release_debian_prev.yml
     secrets: inherit
     with:
+      from_dispatch: ${{ github.event_name == 'workflow_dispatch' }}
       ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
       ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
       release_version: ${{ needs.release-gem.outputs.version }}
@@ -280,6 +196,7 @@ jobs:
     uses: $/.github/workflows/__release_ubuntu_latest.yml
     secrets: inherit
     with:
+      from_dispatch: ${{ github.event_name == 'workflow_dispatch' }}
       ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
       ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
       release_version: ${{ needs.release-gem.outputs.version }}
@@ -292,6 +209,7 @@ jobs:
     uses: $/.github/workflows/__release_ubuntu_prev.yml
     secrets: inherit
     with:
+      from_dispatch: ${{ github.event_name == 'workflow_dispatch' }}
       ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
       ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
       release_version: ${{ needs.release-gem.outputs.version }}
@@ -304,6 +222,7 @@ jobs:
     uses: $/.github/workflows/__release_fedora_latest.yml
     secrets: inherit
     with:
+      from_dispatch: ${{ github.event_name == 'workflow_dispatch' }}
       ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
       ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
       release_version: ${{ needs.release-gem.outputs.version }}
@@ -316,6 +235,7 @@ jobs:
     uses: $/.github/workflows/__release_fedora_prev.yml
     secrets: inherit
     with:
+      from_dispatch: ${{ github.event_name == 'workflow_dispatch' }}
       ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
       ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
       release_version: ${{ needs.release-gem.outputs.version }}
@@ -328,6 +248,7 @@ jobs:
     uses: $/.github/workflows/__release_opensuse_latest.yml
     secrets: inherit
     with:
+      from_dispatch: ${{ github.event_name == 'workflow_dispatch' }}
       ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
       ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
       release_version: ${{ needs.release-gem.outputs.version }}
@@ -340,6 +261,7 @@ jobs:
     uses: $/.github/workflows/__release_opensuse_prev.yml
     secrets: inherit
     with:
+      from_dispatch: ${{ github.event_name == 'workflow_dispatch' }}
       ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
       ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
       release_version: ${{ needs.release-gem.outputs.version }}
@@ -352,6 +274,7 @@ jobs:
     uses: $/.github/workflows/__release_linuxmint_latest.yml
     secrets: inherit
     with:
+      from_dispatch: ${{ github.event_name == 'workflow_dispatch' }}
       ruby_install_latest: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest }}
       ruby_install_latest_dir: ${{ needs.setup-ruby-install-cache.outputs.ruby_install_latest_dir }}
       release_version: ${{ needs.release-gem.outputs.version }}
@@ -382,7 +305,7 @@ jobs:
             wxw_type: embed
 
     runs-on: ${{ matrix.os }}
-    name: test ${{ matrix.os }} wxRuby Gem Test (${{ github.ref_name }})
+    name: test ${{ matrix.os }} wxRuby Gem Test
     env:
       WXWIDGETS_ROOT: ${{ github.workspace }}/ext/wxWidgets
       WXWIDGETS_LATEST_STABLE: ${{ vars.WXWIDGETS_LATEST_STABLE }}
@@ -518,13 +441,12 @@ jobs:
           fi
 
 
+
   verify-gem-windows:
-    if: github.event_name != 'workflow_dispatch'
     needs:
       - release-gem
-      - release-windows-binpkg
     runs-on: ${{ matrix.os }}
-    name: test ${{ matrix.os }} wxRuby Gem Test (${{ github.ref_name }})
+    name: test ${{ matrix.os }} wxRuby Gem Test
     env:
       WXRUBY_RELEASE: ${{ needs.release-gem.outputs.version }}
       WXRUBY_PRERELEASE: ${{ needs.release-gem.outputs.prerelease }}
@@ -538,14 +460,6 @@ jobs:
             CXX: g++-12
             ruby: 'ruby'
             swig: '4'
-            build: false
-          - name: Windows2022
-            os: windows-2022
-            platform: 'x64'
-            CXX: g++-12
-            ruby: 'ruby'
-            swig: '4'
-            build: true
 
     steps:
       - name: Install Ruby
@@ -553,22 +467,8 @@ jobs:
         with:
           ruby-version: ${{ matrix.ruby }}
 
-      - name: Install wxRuby3 gem with binary package
-        if: ${{ !matrix.build && github.event_name != 'workflow_dispatch' }}
-        env:
-          PGH_TOKEN: ${{ secrets.PGH_TOKEN }}
-        run: |
-          Write-Output 'gem sources --add "https://mcorino:$env:PGH_TOKEN@rubygems.pkg.github.com/mcorino/"' >> add_ghpkg_source.ps1
-          .\add_ghpkg_source.ps1
-          If ("$env:WXRUBY_PRERELEASE" -eq "1") {          
-            gem install wxruby3 -v $env:WXRUBY_RELEASE --pre -- prebuilt=only
-          }
-          Else {
-            gem install wxruby3 -v $env:WXRUBY_RELEASE -- prebuilt=only
-          }
-
       - name: Install wxRuby3 gem for local build
-        if: ${{ matrix.build && github.event_name != 'workflow_dispatch' }}
+        if: ${{ github.event_name != 'workflow_dispatch' }}
         env:
           PGH_TOKEN: ${{ secrets.PGH_TOKEN }}
         run: |
@@ -588,7 +488,7 @@ jobs:
           Exit 0
 
       - name: Setup wxRuby3 gem with local build
-        if: ${{ matrix.build && github.event_name != 'workflow_dispatch' }}
+        if: ${{ github.event_name != 'workflow_dispatch' }}
         run: |
           wxruby setup --autoinstall
 
@@ -598,19 +498,8 @@ jobs:
         with:
           name: wxruby3_release_test_gem
 
-      - name: Download bin pkg artifacts
-        if: ${{ !matrix.build && github.event_name == 'workflow_dispatch' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: wxruby3_release_test_bin_${{ matrix.name }}
-
-      - name: Install wxRuby3 gem with binary package (release test)
-        if: ${{ !matrix.build && github.event_name == 'workflow_dispatch' }}
-        run: |
-          foreach ($f in Get-ChildItem -Path wxruby3*.gem) { foreach ($p in Get-ChildItem -Path wxruby3*.pkg) {  gem install $f -- package=$p } }
-
       - name: Install wxRuby3 gem for local build (release test)
-        if: ${{ matrix.build && github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           foreach ($f in Get-ChildItem -Path wxruby3*.gem) { gem install $f -- prebuilt=none }
           wxruby check
@@ -621,12 +510,11 @@ jobs:
           Exit 0
 
       - name: Setup wxRuby3 gem with local build (release test)
-        if: ${{ matrix.build && github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           foreach ($f in Get-ChildItem -Path wxruby3*.gem) { wxruby setup --autoinstall }
 
       - name: Check wxRuby3 gem install
-        if: matrix.wxr_type != 'develop'
         run: |
           wxruby check
 
