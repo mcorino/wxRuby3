@@ -1,5 +1,6 @@
 name: __release_debian_latest.yml
 on:
+  push:
   workflow_dispatch:
     inputs:
       ruby_install_latest:
@@ -215,7 +216,7 @@ jobs:
         with:
           distro: ${{ matrix.target_distro }}
           ruby: ${{ matrix.target_ruby }}
-          test: ${{ case(env.from_dispatch, '1', '0') }}
+          test: ${{ case(env.from_dispatch == true, '1', '0') }}
           release: ${{ env.WXRUBY_RELEASE }}
           pre: ${{ env.WXRUBY_PRERELEASE }}
           ghtoken: ${{ secrets.GITHUB_TOKEN }}
