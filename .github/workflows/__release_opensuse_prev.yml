@@ -139,7 +139,7 @@ jobs:
     name: test ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
     env:
       WXRUBY_RELEASE: '${{ inputs.release_version }}'
-      WXRUBY_PRERELEASE: ${{ case(!env.from_dispatch && inputs.prerelease, '1', '0') }}
+      WXRUBY_PRERELEASE: ${{ case((github.event_name != 'workflow_dispatch' || inputs.from_dispatch) && inputs.prerelease, '1', '0') }}
       RUBY_INSTALL_LATEST: ${{ inputs.ruby_install_latest }}
       RUBY_INSTALL_LATEST_DIR: ${{ inputs.ruby_install_latest_dir }}
     steps:
