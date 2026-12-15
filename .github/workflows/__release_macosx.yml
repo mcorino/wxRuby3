@@ -1,0 +1,206 @@
+name: __release_macosx.yml
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      from_dispatch:
+        required: true
+        type: boolean
+      release_version:
+        required: true
+        type: string
+      prerelease:
+        required: true
+        type: boolean
+env:
+  from_dispatch: ${{ github.event_name == 'workflow_dispatch' || inputs.from_dispatch == true }}
+
+jobs:
+  release-macosx-binpkg:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS27
+            os: xcode-27
+            arch: arm64
+            ruby: 'ruby'
+          - name: macOS26
+            os: macos-26
+            arch: arm64
+            ruby: 'ruby'
+          - name: macOS26
+            os: macos-26-intel
+            arch: x86_64
+            ruby: 'ruby'
+          - name: macOS15
+            os: macos-15
+            arch: arm64
+            ruby: 'ruby'
+          - name: macOS15
+            os: macos-15-intel
+            arch: x86_64
+            ruby: 'ruby'
+    runs-on: ${{ matrix.os }}
+    name: binpkg ${{ matrix.os }} ${{ matrix.arch}}
+
+    steps:
+      - name: Checkout wxRuby3
+        uses: actions/checkout@v7
+
+      - name: Install MacPorts
+        if: matrix.arch == 'x86_64'
+        uses: melusina-org/setup-macports@v1
+        id: 'macports'
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+
+      - name: Setup Ruby gems
+        run: |
+          bundle install
+
+      - name: Install doxygen
+        uses: ssciwr/doxygen-install@v2
+        with:
+          version: "1.16.1"
+
+      - name: Display build environment
+        run: |
+          echo "$env:PATH"
+          ruby -v
+
+      - name: Configure wxRuby3
+        run: |
+          bundle exec rake configure[--with-wxwin,--autoinstall]
+
+      - name: Build wxRuby3
+        run: |
+          bundle exec rake build
+
+      - name: Build wxRuby3 binpkg
+        run: |
+          bundle exec rake binpkg
+
+      - name: Upload bin pkg as release asset
+        if: ${{ !env.from_dispatch }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: pkg/*.pkg
+          tag: v${{ inputs.release_version }}
+          overwrite: true
+          file_glob: true
+
+      - name: Upload bin pkg digest signature as release asset
+        if: ${{ !env.from_dispatch }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: pkg/*.sha
+          tag: v${{ inputs.release_version }}
+          overwrite: true
+          file_glob: true
+
+      - name: Upload bin pkg as release test artifacts
+        if: ${{ env.from_dispatch }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: wxruby3_release_test_bin_${{ matrix.name }}
+          path: pkg/*
+
+  verify-gem:
+    needs:
+      - release-macosx-binpkg
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS27
+            os: xcode-27
+            arch: arm64
+            ruby: 'ruby'
+            build: false
+          - name: macOS26
+            os: macos-26
+            arch: arm64
+            ruby: 'ruby'
+          - name: macOS26
+            os: macos-26-intel
+            arch: x86_64
+            ruby: 'ruby'
+            build: false
+          - name: macOS15
+            os: macos-15
+            arch: arm64
+            ruby: 'ruby'
+            build: false
+          - name: macOS15
+            os: macos-15-intel
+            arch: x86_64
+            ruby: 'ruby'
+            build: false
+
+    runs-on: ${{ matrix.os }}
+    name: test ${{ matrix.os }} ${{ matrix.arch}} wxRuby Gem Test
+    env:
+      WXRUBY_RELEASE: '${{ inputs.release_version }}'
+      WXRUBY_PRERELEASE: ${{ case((github.event_name != 'workflow_dispatch' || inputs.from_dispatch == true) && inputs.prerelease == true, '1', '0') }}
+    steps:
+      - name: Install Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+
+      - name: Checkout wxRuby3
+        if: ${{ env.from_dispatch }}
+        uses: actions/checkout@v7
+
+      - name: Setup Ruby gems
+        if: ${{ env.from_dispatch }}
+        run: |
+          bundle install
+
+      - name: Build wxRuby3 gem
+        if: ${{ env.from_dispatch }}
+        run: |
+          bundle exec rake gem
+          mv pkg/*.gem ./
+
+      - name: Display build environment
+        run: |
+          echo $PATH
+          ruby -v
+
+      - name: Install wxRuby3 gem with binary package
+        if: ${{ !env.from_dispatch }}
+        env:
+          PGH_TOKEN: ${{ secrets.PGH_TOKEN }}
+        run: |
+          echo gem sources --add "https://mcorino:\$PGH_TOKEN@rubygems.pkg.github.com/mcorino/" > add_ghpkg_source
+          . ./add_ghpkg_source
+          if [ "$WXRUBY_PRERELEASE" == "1" ]; then
+            gem install wxruby3 -v $WXRUBY_RELEASE --pre -- prebuilt=only
+          else
+            gem install wxruby3 -v $WXRUBY_RELEASE -- prebuilt=only
+          fi
+
+      - name: Download bin pkg artifacts
+        if: ${{ env.from_dispatch }}
+        uses: actions/download-artifact@v8
+        with:
+          name: wxruby3_release_test_bin_${{ matrix.name }}
+
+      - name: Install wxRuby3 gem with binary package (release test)
+        if: ${{ env.from_dispatch }}
+        run: |
+          gem install ./$(echo wxruby3*.gem) -- package=`pwd`/$(echo wxruby3*.pkg)
+
+      - name: Check wxRuby3 gem install
+        run: |
+          wxruby check
+
+      - name: Run wxRuby3 regression tests
+        run: |
+          wxruby test

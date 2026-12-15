@@ -1,0 +1,187 @@
+name: __release_windows.yml
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      from_dispatch:
+        required: true
+        type: boolean
+      release_version:
+        required: true
+        type: string
+      prerelease:
+        required: true
+        type: boolean
+env:
+  from_dispatch: ${{ github.event_name == 'workflow_dispatch' || inputs.from_dispatch == true }}
+
+jobs:
+  release-windows-binpkg:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows2022
+            os: windows-2022
+            platform: 'x64'
+            CXX: g++-12
+            ruby: 'ruby'
+            swig: '4'
+    runs-on: ${{ matrix.os }}
+    name: binpkg ${{ matrix.os }}
+    env:
+      DOXYGEN_ROOT: ${{ github.workspace }}\doxygen
+
+    steps:
+      - name: Checkout wxRuby3
+        uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+
+      - name: Setup Ruby gems
+        run: |
+          bundle install
+
+      - name: Cache Doxygen
+        id: cache-doxygen
+        uses: actions/cache@v6
+        with:
+          path: doxygen-1.10.0.windows.x64.bin.zip
+          key: ${{ runner.os }}-doxygen
+
+      - name: Download Doxygen tool
+        if: steps.cache-doxygen.outputs.cache-hit != 'true'
+        run: |
+          wget.exe https://www.doxygen.nl/files/doxygen-1.10.0.windows.x64.bin.zip
+          $hash = '2135c1d5bdd6e067b3d0c40a4daac5d63d0fee1b3f4d6ef1e4f092db0d632d5b'
+          if ((Get-FileHash doxygen-1.10.0.windows.x64.bin.zip -Algorithm SHA256).Hash -ne $hash) {
+            del doxygen-1.10.0.windows.x64.bin.zip
+            throw "Doxygen Hash doesn't match!"
+          }
+
+      - name: Install Doxygen package
+        run: |
+          Expand-Archive -LiteralPath '.\doxygen-1.10.0.windows.x64.bin.zip' -DestinationPath $env:DOXYGEN_ROOT -Force
+          echo "$env:DOXYGEN_ROOT" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Display build environment
+        run: |
+          echo "$env:PATH"
+          ruby -v
+          doxygen -v
+          ridk exec bash -c 'gcc -v'
+          ridk exec bash -c 'g++ -v'
+
+      - name: Configure wxRuby3
+        run: |
+          bundle exec rake configure[--with-wxwin,--autoinstall]
+
+      - name: Build wxRuby3
+        run: |
+          bundle exec rake build
+
+      - name: Build wxRuby3 binpkg
+        run: |
+          bundle exec rake binpkg
+
+      - name: Upload bin pkg as release asset
+        if: ${{ !env.from_dispatch }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: pkg/*.pkg
+          tag: v${{ inputs.release_version }}
+          overwrite: true
+          file_glob: true
+
+      - name: Upload bin pkg digest signature as release asset
+        if: ${{ !env.from_dispatch }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: pkg/*.sha
+          tag: v${{ inputs.release_version }}
+          overwrite: true
+          file_glob: true
+
+      - name: Upload bin pkg as release test artifacts
+        if: ${{ env.from_dispatch }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: wxruby3_release_test_bin_${{ matrix.name }}
+          path: pkg/*
+
+  verify-gem-windows:
+    needs:
+      - release-windows-binpkg
+    runs-on: ${{ matrix.os }}
+    name: test ${{ matrix.os }} wxRuby Gem Test
+    env:
+      WXRUBY_RELEASE: '${{ inputs.release_version }}'
+      WXRUBY_PRERELEASE: ${{ case((github.event_name != 'workflow_dispatch' || inputs.from_dispatch == true) && inputs.prerelease == true, '1', '0') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows2022
+            os: windows-2022
+            platform: 'x64'
+            CXX: g++-12
+            ruby: 'ruby'
+            swig: '4'
+
+    steps:
+      - name: Install Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+
+      - name: Checkout wxRuby3
+        if: ${{ env.from_dispatch }}
+        uses: actions/checkout@v7
+
+      - name: Setup Ruby gems
+        if: ${{ env.from_dispatch }}
+        run: |
+          bundle install
+
+      - name: Build wxRuby3 gem
+        if: ${{ env.from_dispatch }}
+        run: |
+          bundle exec rake gem
+          mv pkg/*.gem ./
+
+      - name: Install wxRuby3 gem with binary package
+        if: ${{ !env.from_dispatch }}
+        env:
+          PGH_TOKEN: ${{ secrets.PGH_TOKEN }}
+        run: |
+          Write-Output 'gem sources --add "https://mcorino:$env:PGH_TOKEN@rubygems.pkg.github.com/mcorino/"' >> add_ghpkg_source.ps1
+          .\add_ghpkg_source.ps1
+          If ("$env:WXRUBY_PRERELEASE" -eq "1") {          
+            gem install wxruby3 -v $env:WXRUBY_RELEASE --pre -- prebuilt=only
+          }
+          Else {
+            gem install wxruby3 -v $env:WXRUBY_RELEASE -- prebuilt=only
+          }
+
+      - name: Download bin pkg artifacts
+        if: ${{ env.from_dispatch }}
+        uses: actions/download-artifact@v8
+        with:
+          name: wxruby3_release_test_bin_${{ matrix.name }}
+
+      - name: Install wxRuby3 gem with binary package (release test)
+        if: ${{ env.from_dispatch }}
+        run: |
+          foreach ($f in Get-ChildItem -Path wxruby3*.gem) { foreach ($p in Get-ChildItem -Path wxruby3*.pkg) {  gem install $f -- package=$p } }
+
+      - name: Check wxRuby3 gem install
+        run: |
+          wxruby check
+
+      - name: Run wxRuby3 regression tests
+        run: |
+          wxruby test

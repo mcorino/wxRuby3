@@ -13,5 +13,12 @@ else
   make install
   cd ..
 
-  ruby-install --system ruby -- --disable-install-rdoc --enable-shared
+  if [ "$1" == "latest" ] || [ "$1" == "" ]; then
+    echo "Building latest ruby"
+    ruby-install --system ruby -- --disable-install-rdoc --enable-shared
+  else
+    echo "Building Ruby v$1"
+    ruby-install --system ruby "$1" -- --disable-install-rdoc --enable-shared
+  fi
+
 fi

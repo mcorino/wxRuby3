@@ -23,7 +23,7 @@ if [ "$_ruby" == "system" ]; then
 else
   # testing with latest ruby
 
-  ./tools/scripts/docker/setup-ruby-install-latest.sh
+  ./tools/scripts/docker/setup-ruby-install-latest.sh "$_ruby"
 
 fi
 
