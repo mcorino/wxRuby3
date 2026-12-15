@@ -101,7 +101,7 @@ jobs:
           ruby: ${{ matrix.target_ruby }}
 
       - name: Upload bin pkg as release asset
-        if: ${{ !env.from_dispatch }}
+        if: ${{ env.from_dispatch == false }}
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
@@ -111,7 +111,7 @@ jobs:
           file_glob: true
 
       - name: Upload bin pkg digest signature as release asset
-        if: ${{ !env.from_dispatch }}
+        if: ${{ env.from_dispatch == false }}
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
@@ -121,7 +121,7 @@ jobs:
           file_glob: true
 
       - name: Upload bin pkg as release test artifacts
-        if: ${{ env.from_dispatch }}
+        if: ${{ env.from_dispatch == true }}
         uses: actions/upload-artifact@v7
         with:
           name: wxruby3_release_test_bin_${{ matrix.arch }}_${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '_'), matrix.target_distro)}}_${{ matrix.target_base }}_${{ matrix.target_ruby}}
@@ -167,17 +167,17 @@ jobs:
 
       - name: Install Ruby
         uses: ruby/setup-ruby@v1
-        if: ${{ env.from_dispatch }}
+        if: ${{ env.from_dispatch == true }}
         with:
           ruby-version: 'ruby'
 
       - name: Setup Ruby gems
-        if: ${{ env.from_dispatch }}
+        if: ${{ env.from_dispatch == true }}
         run: |
           bundle install
 
       - name: Build wxRuby3 gem
-        if: ${{ env.from_dispatch }}
+        if: ${{ env.from_dispatch == true }}
         run: |
           bundle exec rake gem
           mv pkg/*.gem ./
@@ -203,7 +203,7 @@ jobs:
           mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
 
       - name: Download bin pkg artifacts
-        if: ${{ env.from_dispatch }}
+        if: ${{ env.from_dispatch == true }}
         uses: actions/download-artifact@v8
         with:
           name: wxruby3_release_test_bin_${{ matrix.arch }}_${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '_'), matrix.target_distro)}}_${{ matrix.target_base }}_${{ matrix.target_ruby}}

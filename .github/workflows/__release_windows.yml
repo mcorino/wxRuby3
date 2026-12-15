@@ -87,7 +87,7 @@ jobs:
           bundle exec rake binpkg
 
       - name: Upload bin pkg as release asset
-        if: ${{ !env.from_dispatch }}
+        if: ${{ env.from_dispatch == false }}
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
@@ -97,7 +97,7 @@ jobs:
           file_glob: true
 
       - name: Upload bin pkg digest signature as release asset
-        if: ${{ !env.from_dispatch }}
+        if: ${{ env.from_dispatch == false }}
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
@@ -107,7 +107,7 @@ jobs:
           file_glob: true
 
       - name: Upload bin pkg as release test artifacts
-        if: ${{ env.from_dispatch }}
+        if: ${{ env.from_dispatch == true }}
         uses: actions/upload-artifact@v7
         with:
           name: wxruby3_release_test_bin_${{ matrix.name }}
@@ -139,22 +139,22 @@ jobs:
           ruby-version: ${{ matrix.ruby }}
 
       - name: Checkout wxRuby3
-        if: ${{ env.from_dispatch }}
+        if: ${{ env.from_dispatch == true }}
         uses: actions/checkout@v7
 
       - name: Setup Ruby gems
-        if: ${{ env.from_dispatch }}
+        if: ${{ env.from_dispatch == true }}
         run: |
           bundle install
 
       - name: Build wxRuby3 gem
-        if: ${{ env.from_dispatch }}
+        if: ${{ env.from_dispatch == true }}
         run: |
           bundle exec rake gem
           mv pkg/*.gem ./
 
       - name: Install wxRuby3 gem with binary package
-        if: ${{ !env.from_dispatch }}
+        if: ${{ env.from_dispatch == false }}
         env:
           PGH_TOKEN: ${{ secrets.PGH_TOKEN }}
         run: |
@@ -168,13 +168,13 @@ jobs:
           }
 
       - name: Download bin pkg artifacts
-        if: ${{ env.from_dispatch }}
+        if: ${{ env.from_dispatch == true }}
         uses: actions/download-artifact@v8
         with:
           name: wxruby3_release_test_bin_${{ matrix.name }}
 
       - name: Install wxRuby3 gem with binary package (release test)
-        if: ${{ env.from_dispatch }}
+        if: ${{ env.from_dispatch == true }}
         run: |
           foreach ($f in Get-ChildItem -Path wxruby3*.gem) { foreach ($p in Get-ChildItem -Path wxruby3*.pkg) {  gem install $f -- package=$p } }
 
