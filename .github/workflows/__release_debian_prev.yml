@@ -29,7 +29,7 @@ on:
         required: true
         type: boolean
 env:
-  from_dispatch: ${{ github.event_name == 'workflow_dispatch' || inputs.from_dispatch == true }}
+  from_dispatch: ${{ github.event_name == 'workflow_dispatch' || inputs.from_dispatch == 'true' }}
 
 jobs:
   release-docker-binpkg:
@@ -88,7 +88,7 @@ jobs:
           ruby: ${{ matrix.target_ruby }}
 
       - name: Upload bin pkg as release asset
-        if: ${{ env.from_dispatch == false }}
+        if: ${{ env.from_dispatch != 'true' }}
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
@@ -98,7 +98,7 @@ jobs:
           file_glob: true
 
       - name: Upload bin pkg digest signature as release asset
-        if: ${{ env.from_dispatch == false }}
+        if: ${{ env.from_dispatch != 'true' }}
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
@@ -108,7 +108,7 @@ jobs:
           file_glob: true
 
       - name: Upload bin pkg as release test artifacts
-        if: ${{ env.from_dispatch == true }}
+        if: ${{ env.from_dispatch == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: wxruby3_release_test_bin_${{ matrix.arch }}_${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '_'), matrix.target_distro)}}_${{ matrix.target_base }}_${{ matrix.target_ruby}}
@@ -135,7 +135,7 @@ jobs:
     name: test ${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '/'), matrix.target_distro) }}:${{ matrix.target_base }} ${{ matrix.arch }} ruby=${{ matrix.target_ruby }}
     env:
       WXRUBY_RELEASE: '${{ inputs.release_version }}'
-      WXRUBY_PRERELEASE: ${{ case((github.event_name != 'workflow_dispatch' || inputs.from_dispatch == true) && inputs.prerelease == true, '1', '0') }}
+      WXRUBY_PRERELEASE: ${{ case((github.event_name != 'workflow_dispatch' || inputs.from_dispatch == 'true') && inputs.prerelease == 'true', '1', '0') }}
       RUBY_INSTALL_LATEST: ${{ inputs.ruby_install_latest }}
       RUBY_INSTALL_LATEST_DIR: ${{ inputs.ruby_install_latest_dir }}
     steps:
@@ -144,17 +144,17 @@ jobs:
 
       - name: Install Ruby
         uses: ruby/setup-ruby@v1
-        if: ${{ env.from_dispatch == true }}
+        if: ${{ env.from_dispatch == 'true' }}
         with:
           ruby-version: 'ruby'
 
       - name: Setup Ruby gems
-        if: ${{ env.from_dispatch == true }}
+        if: ${{ env.from_dispatch == 'true' }}
         run: |
           bundle install
 
       - name: Build wxRuby3 gem
-        if: ${{ env.from_dispatch == true }}
+        if: ${{ env.from_dispatch == 'true' }}
         run: |
           bundle exec rake gem
           mv pkg/*.gem ./
@@ -180,7 +180,7 @@ jobs:
           mv -f ${{ env.RUBY_INSTALL_LATEST_DIR }} ruby-install
 
       - name: Download bin pkg artifacts
-        if: ${{ env.from_dispatch == true }}
+        if: ${{ env.from_dispatch == 'true' }}
         uses: actions/download-artifact@v8
         with:
           name: wxruby3_release_test_bin_${{ matrix.arch }}_${{ case(matrix.target_docker_image != '', join(matrix.target_docker_image, '_'), matrix.target_distro)}}_${{ matrix.target_base }}_${{ matrix.target_ruby}}
@@ -195,7 +195,7 @@ jobs:
         with:
           distro: ${{ matrix.target_distro }}
           ruby: ${{ matrix.target_ruby }}
-          test: ${{ case(github.event_name != 'workflow_dispatch' || inputs.from_dispatch == true, '1', '0') }}
+          test: ${{ case(github.event_name != 'workflow_dispatch' || inputs.from_dispatch == 'true', '1', '0') }}
           release: ${{ env.WXRUBY_RELEASE }}
           pre: ${{ env.WXRUBY_PRERELEASE }}
           ghtoken: ${{ secrets.GITHUB_TOKEN }}
