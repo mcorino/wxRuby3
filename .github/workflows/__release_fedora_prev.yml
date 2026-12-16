@@ -195,7 +195,7 @@ jobs:
         with:
           distro: ${{ matrix.target_distro }}
           ruby: ${{ matrix.target_ruby }}
-          test: ${{ case(github.event_name != 'workflow_dispatch' || inputs.from_dispatch == 'true', '1', '0') }}
+          test: ${{ case(github.event_name == 'workflow_dispatch' || inputs.from_dispatch == 'true', '1', '0') }}
           release: ${{ env.WXRUBY_RELEASE }}
           pre: ${{ env.WXRUBY_PRERELEASE }}
           ghtoken: ${{ secrets.GITHUB_TOKEN }}
